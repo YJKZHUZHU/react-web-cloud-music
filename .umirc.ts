@@ -48,6 +48,9 @@ const config: IConfig = {
       includePaths: ['./src/theme/']
     }
   },
+  externals: {
+    'RhythmRipple':"window.RhythmRipple"
+  },
   proxy: {
     '/api': {
       'target': 'http://YOUR_SERVER_IP:3000/',
