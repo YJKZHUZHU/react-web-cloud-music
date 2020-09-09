@@ -47,7 +47,7 @@ export default defineConfig({
   },
   proxy: {
     '/api': {
-      'target': 'http://YOUR_SERVER_IP:3000/',
+      'target': 'http://localhost:3000/',
       'changeOrigin': false,
       'pathRewrite': { '^/api': '' }
     }
