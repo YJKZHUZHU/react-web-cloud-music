@@ -15,6 +15,7 @@ interface CssExports {
   'name': string;
   'newDiscItem': string;
   'number': string;
+  'playFont': string;
   'playIcon': string;
   'radioGroup': string;
   'smallTip': string;
