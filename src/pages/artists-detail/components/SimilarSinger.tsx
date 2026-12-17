@@ -1,6 +1,6 @@
 /** @format */
 
-import {useEffect, useState} from "react"
+import {useEffect, useMemo, useState} from "react"
 import {Spin, Empty, Flex} from "antd"
 import VirtualList from "rc-virtual-list"
 import {Image} from "@/components"
@@ -32,6 +32,9 @@ const SimilarSinger = (props: Props) => {
     getData()
   }, [])
 
+  // 提前到条件 return 之前，避免 useMemo 被条件调用
+  const wrapList = useMemo(() => Utils.chunkArray(list, 6), [list])
+
   if (list.length === 0 && !loading) {
     return (
       <Empty
@@ -41,8 +44,6 @@ const SimilarSinger = (props: Props) => {
         description="暂无相似歌手"></Empty>
     )
   }
-
-  const wrapList = Utils.chunkArray(list, 6)
 
   return (
     <Spin spinning={loading} description="Loading...">

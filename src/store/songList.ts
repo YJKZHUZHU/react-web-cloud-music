@@ -1,8 +1,13 @@
-import { create } from "zustand"
-import { createJSONStorage, devtools, persist } from "zustand/middleware"
-import { useShallow } from "zustand/react/shallow"
-import { useMemo } from "react"
-import { IHighqualityParams, catlist, highquality, highqualityTags } from '@/api/songList'
+/** @format */
+
+import {create} from "zustand"
+import {createJSONStorage, devtools, persist} from "zustand/middleware"
+import {useShallow} from "zustand/react/shallow"
+import {useMemo} from "react"
+import {IHighqualityParams, catlist, highquality, highqualityTags} from "@/api/songList"
+
+// 会话内缓存 TTL：5 分钟内复用已拉取数据，避免路由往返全量重拉
+const FETCH_TTL = 5 * 60 * 1000
 
 enum CategoryEnum {
   /** 语种 */
@@ -18,266 +23,265 @@ enum CategoryEnum {
 }
 
 export interface SongCategory {
-  name: string; // 歌单名称
-  resourceCount: number; // 资源数量
-  imgId: number; // 图片ID
-  imgUrl?: null; // 图片URL，可能为null
-  type: number; // 类型
-  category: CategoryEnum; // 分类
-  resourceType: number; // 资源类型
-  hot: boolean; // 是否热门
-  activity: boolean; // 是否有活动
+  name: string // 歌单名称
+  resourceCount: number // 资源数量
+  imgId: number // 图片ID
+  imgUrl?: null // 图片URL，可能为null
+  type: number // 类型
+  category: CategoryEnum // 分类
+  resourceType: number // 资源类型
+  hot: boolean // 是否热门
+  activity: boolean // 是否有活动
 }
 
 export interface IHighqualityTagsItem {
-  id: number,
-  name: string,
-  type: number,
-  category: CategoryEnum,
+  id: number
+  name: string
+  type: number
+  category: CategoryEnum
   hot: boolean
 }
 
 export type CategoryType = {
-  [key in CategoryEnum]: string; // 分类类型，键为数字，值为对应的分类名称
+  [key in CategoryEnum]: string // 分类类型，键为数字，值为对应的分类名称
 }
 
 export interface IPlaylistItem {
   // 歌单名称
-  name: string;
+  name: string
   // 歌单ID
-  id: number;
+  id: number
   // 曲目编号更新时间（毫秒时间戳）
-  trackNumberUpdateTime: number;
+  trackNumberUpdateTime: number
   // 歌单状态，具体含义需要根据业务逻辑确定
-  status: number;
+  status: number
   // 创建该歌单的用户ID
-  userId: number;
+  userId: number
   // 歌单创建时间（毫秒时间戳）
-  createTime: number;
+  createTime: number
   // 歌单更新时间（毫秒时间戳）
-  updateTime: number;
+  updateTime: number
   // 订阅该歌单的用户数量
-  subscribedCount: number;
+  subscribedCount: number
   // 歌单中的曲目数量
-  trackCount: number;
+  trackCount: number
   // 云端曲目数量，具体含义需要根据业务逻辑确定
-  cloudTrackCount: number;
+  cloudTrackCount: number
   // 歌单封面图片的URL
-  coverImgUrl: string;
+  coverImgUrl: string
   // 歌单封面图片的ID
-  coverImgId: number;
+  coverImgId: number
   // 歌单描述
-  description: string;
+  description: string
   // 歌单标签列表
-  tags: string[];
+  tags: string[]
   // 播放次数
-  playCount: number;
+  playCount: number
   // 曲目更新时间（毫秒时间戳）
-  trackUpdateTime: number;
+  trackUpdateTime: number
   // 特殊类型，具体含义需要根据业务逻辑确定
-  specialType: number;
+  specialType: number
   // 总时长，单位未指定（可能为秒）
-  totalDuration: number;
+  totalDuration: number
   // 歌单创建者信息
-  creator: Creator;
+  creator: Creator
   // 歌单中的曲目列表，这里为null，具体数据结构需要根据业务逻辑确定
-  tracks: any[] | null;
+  tracks: any[] | null
   // 订阅者列表
-  subscribers: Subscriber[];
+  subscribers: Subscriber[]
   // 是否已订阅该歌单
-  subscribed: boolean;
+  subscribed: boolean
   // 评论线程ID
-  commentThreadId: string;
+  commentThreadId: string
   // 是否为新导入的歌单，具体含义需要根据业务逻辑确定
-  newImported: boolean;
+  newImported: boolean
   // 广告类型，具体含义需要根据业务逻辑确定
-  adType: number;
+  adType: number
   // 是否为高品质音频
-  highQuality: boolean;
+  highQuality: boolean
   // 隐私设置，具体含义需要根据业务逻辑确定
-  privacy: number;
+  privacy: number
   // 是否已排序
-  ordered: boolean;
+  ordered: boolean
   // 是否匿名，具体含义需要根据业务逻辑确定
-  anonimous: boolean;
+  anonimous: boolean
   // 封面状态，具体含义需要根据业务逻辑确定
-  coverStatus: number;
+  coverStatus: number
   // 推荐信息，具体数据结构需要根据业务逻辑确定
-  recommendInfo: any;
+  recommendInfo: any
   // 社交歌单封面，具体数据结构需要根据业务逻辑确定
-  socialPlaylistCover: any;
+  socialPlaylistCover: any
   // 推荐文本，具体含义需要根据业务逻辑确定
-  recommendText: string | null;
+  recommendText: string | null
   // 分享次数
-  shareCount: number;
+  shareCount: number
   // 封面图片ID的字符串形式
-  coverImgId_str: string;
+  coverImgId_str: string
   // 评论数量
-  commentCount: number;
+  commentCount: number
   // 宣传文案
-  copywriter: string;
+  copywriter: string
   // 标签字符串，由逗号分隔
-  tag: string;
+  tag: string
 }
 
 interface Creator {
   // 是否使用默认头像
-  defaultAvatar: boolean;
+  defaultAvatar: boolean
   // 省份ID
-  province: number;
+  province: number
   // 认证状态，具体含义需要根据业务逻辑确定
-  authStatus: number;
+  authStatus: number
   // 是否已关注
-  followed: boolean;
+  followed: boolean
   // 用户头像URL
-  avatarUrl: string;
+  avatarUrl: string
   // 账号状态，具体含义需要根据业务逻辑确定
-  accountStatus: number;
+  accountStatus: number
   // 性别，1通常表示男性，2表示女性，具体含义需要根据业务逻辑确定
-  gender: number;
+  gender: number
   // 城市ID
-  city: number;
+  city: number
   // 生日，格式为毫秒时间戳
-  birthday: number;
+  birthday: number
   // 用户ID
-  userId: number;
+  userId: number
   // 用户类型，具体含义需要根据业务逻辑确定
-  userType: number;
+  userType: number
   // 用户昵称
-  nickname: string;
+  nickname: string
   // 用户签名
-  signature: string;
+  signature: string
   // 用户描述
-  description: string;
+  description: string
   // 详细描述
-  detailDescription: string;
+  detailDescription: string
   // 用户头像图片ID
-  avatarImgId: number;
+  avatarImgId: number
   // 用户背景图片ID
-  backgroundImgId: number;
+  backgroundImgId: number
   // 用户背景图片URL
-  backgroundUrl: string;
+  backgroundUrl: string
   // 权限等级，具体含义需要根据业务逻辑确定
-  authority: number;
+  authority: number
   // 是否互粉
-  mutual: boolean;
+  mutual: boolean
   // 专家标签列表
-  expertTags: string[];
+  expertTags: string[]
   // 专家领域，具体数据结构需要根据业务逻辑确定
-  experts: { [key: number]: string };
+  experts: {[key: number]: string}
   // DJ身份状态，具体含义需要根据业务逻辑确定
-  djStatus: number;
+  djStatus: number
   // VIP类型，具体含义需要根据业务逻辑确定
-  vipType: number;
+  vipType: number
   // 备注名称
-  remarkName: string | null;
+  remarkName: string | null
   // 认证类型，具体含义需要根据业务逻辑确定
-  authenticationTypes: number;
+  authenticationTypes: number
   // 用户头像详情，具体数据结构需要根据业务逻辑确定
-  avatarDetail: AvatarDetail;
+  avatarDetail: AvatarDetail
   // 背景图片ID的字符串形式
-  backgroundImgIdStr: string;
+  backgroundImgIdStr: string
   // 头像图片ID的字符串形式
-  avatarImgIdStr: string;
+  avatarImgIdStr: string
   // 是否为主播
-  anchor: boolean;
+  anchor: boolean
   // 头像图片ID的字符串形式（与avatarImgIdStr相同）
-  avatarImgId_str: string;
+  avatarImgId_str: string
 }
 
 interface AvatarDetail {
   // 用户类型，具体含义需要根据业务逻辑确定
-  userType: number;
+  userType: number
   // 身份等级，具体含义需要根据业务逻辑确定
-  identityLevel: number;
+  identityLevel: number
   // 身份图标URL
-  identityIconUrl: string;
+  identityIconUrl: string
 }
 
 interface Subscriber {
   // 是否使用默认头像
-  defaultAvatar: boolean;
+  defaultAvatar: boolean
   // 省份ID
-  province: number;
+  province: number
   // 认证状态，具体含义需要根据业务逻辑确定
-  authStatus: number;
+  authStatus: number
   // 是否已关注
-  followed: boolean;
+  followed: boolean
   // 用户头像URL
-  avatarUrl: string;
+  avatarUrl: string
   // 账号状态，具体含义需要根据业务逻辑确定
-  accountStatus: number;
+  accountStatus: number
   // 性别，1通常表示男性，2表示女性，具体含义需要根据业务逻辑确定
-  gender: number;
+  gender: number
   // 城市ID
-  city: number;
+  city: number
   // 生日，格式为毫秒时间戳
-  birthday: number;
+  birthday: number
   // 用户ID
-  userId: number;
+  userId: number
   // 用户类型，具体含义需要根据业务逻辑确定
-  userType: number;
+  userType: number
   // 用户昵称
-  nickname: string;
+  nickname: string
   // 用户签名
-  signature: string;
+  signature: string
   // 用户描述
-  description: string;
+  description: string
   // 详细描述
-  detailDescription: string;
+  detailDescription: string
   // 用户头像图片ID
-  avatarImgId: number;
+  avatarImgId: number
   // 用户背景图片ID
-  backgroundImgId: number;
+  backgroundImgId: number
   // 用户背景图片URL
-  backgroundUrl: string;
+  backgroundUrl: string
   // 权限等级，具体含义需要根据业务逻辑确定
-  authority: number;
+  authority: number
   // 是否互粉
-  mutual: boolean;
+  mutual: boolean
   // 专家标签列表，可能为null
-  expertTags: string[] | null;
+  expertTags: string[] | null
   // 专家领域，可能为null
-  experts: any;
+  experts: any
   // DJ身份状态，具体含义需要根据业务逻辑确定
-  djStatus: number;
+  djStatus: number
   // VIP类型，具体含义需要根据业务逻辑确定
-  vipType: number;
+  vipType: number
   // 备注名称
-  remarkName: string | null;
+  remarkName: string | null
   // 认证类型，具体含义需要根据业务逻辑确定
-  authenticationTypes: number;
+  authenticationTypes: number
   // 用户头像详情，可能为null
-  avatarDetail: any;
+  avatarDetail: any
   // 背景图片ID的字符串形式
-  backgroundImgIdStr: string;
+  backgroundImgIdStr: string
   // 头像图片ID的字符串形式
-  avatarImgIdStr: string;
+  avatarImgIdStr: string
   // 是否为主播
-  anchor: boolean;
+  anchor: boolean
   // 头像图片ID的字符串形式（与avatarImgIdStr相同）
-  avatarImgId_str: string;
+  avatarImgId_str: string
 }
 
-
-
-
 interface Actions {
-  getCatList: () => void
-  getHighquality: (cat: string) => void
-  getHighqualityTags: () => void
-  init: () => void
+  getCatList: () => Promise<boolean>
+  getHighquality: (cat: string) => Promise<boolean>
+  getHighqualityTags: () => Promise<boolean>
+  init: (force?: boolean) => void
   updateActiveTag: (tag: string) => void
 }
 
 interface Props {
-  allCatlist: SongCategory | null,
-  subCatlist: SongCategory[],
-  categories: CategoryType | null,
+  allCatlist: SongCategory | null
+  subCatlist: SongCategory[]
+  categories: CategoryType | null
   loading: boolean
-  activeTag: string,
+  activeTag: string
   highqualityTags: IHighqualityTagsItem[]
-  highquality: { [key: string]: IPlaylistItem }
+  highquality: {[key: string]: IPlaylistItem}
+  // 最近成功拉取时间戳，用于会话内 TTL（不持久化）
+  lastFetchedAt: number
 }
 const initialState: Props = {
   allCatlist: null,
@@ -285,8 +289,9 @@ const initialState: Props = {
   highqualityTags: [],
   categories: null,
   loading: false,
-  activeTag: '全部',
+  activeTag: "全部",
   highquality: {},
+  lastFetchedAt: 0
 }
 
 export const useSongList = create<Props & Actions>()(
@@ -295,58 +300,81 @@ export const useSongList = create<Props & Actions>()(
       (set, get) => ({
         ...initialState,
         updateActiveTag: (tag) => {
-          set({ activeTag: tag }, false, '更新tag')
+          set({activeTag: tag}, false, "更新tag")
           // 请求精品歌单
-          if (get().highqualityTags.find(item => item.name === tag)) {
+          if (get().highqualityTags.find((item) => item.name === tag)) {
             get().getHighquality(tag)
           }
-
         },
         getCatList: async () => {
           try {
             const res = await catlist()
-            set({ allCatlist: res.data.all, subCatlist: res.data.sub, categories: res.data.categories, }, false, '更新歌单分类')
+            set(
+              {allCatlist: res.data.all, subCatlist: res.data.sub, categories: res.data.categories},
+              false,
+              "更新歌单分类"
+            )
+            return true
           } catch (error) {
-            console.log('error', error)
+            console.log("error", error)
+            return false
           }
         },
         getHighqualityTags: async () => {
           try {
             const res = await highqualityTags()
-            set({ highqualityTags: res.data.tags })
+            set({highqualityTags: res.data.tags})
+            return true
           } catch (error) {
-            console.log('error', error)
+            console.log("error", error)
+            return false
           }
         },
-        getHighquality: async (cat: string = '全部') => {
+        getHighquality: async (cat: string = "全部") => {
           try {
-            const res = await highquality({ cat, limit: 1 })
+            const res = await highquality({cat, limit: 1})
 
-            set({ highquality: { ...get().highquality, [cat]: res.data.playlists.at(0)! } }, false, '获取精品歌单')
+            set(
+              {highquality: {...get().highquality, [cat]: res.data.playlists.at(0)!}},
+              false,
+              "获取精品歌单"
+            )
 
+            return true
           } catch (error) {
-            console.log('error', error)
+            console.log("error", error)
+            return false
           }
         },
-        init: async () => {
+        init: async (force = false) => {
+          // 会话内 5 分钟内已成功拉取过，直接复用缓存，避免路由往返全量重拉
+          if (!force && get().allCatlist !== null && Date.now() - get().lastFetchedAt < FETCH_TTL)
+            return
           try {
-            set({ loading: true }, false, 'loading...')
+            set({loading: true}, false, "loading...")
 
-            await get().getHighquality('全部')
-            await get().getCatList()
-            await get().getHighqualityTags()
+            // 三个接口无依赖，并行拉取；全部成功才更新时间戳，失败下次仍会重试
+            const [hq, cat, tags] = await Promise.all([
+              get().getHighquality("全部"),
+              get().getCatList(),
+              get().getHighqualityTags()
+            ])
 
-            set({ loading: false }, false, 'loading...')
+            if (hq && cat && tags) {
+              set({lastFetchedAt: Date.now()})
+            }
+
+            set({loading: false}, false, "loading...")
           } catch (error) {
-            console.log('error', error)
-            set({ loading: false }, false, 'loading...')
+            console.log("error", error)
+            set({loading: false}, false, "loading...")
           }
         }
       }),
       {
         name: "songListStore",
         storage: createJSONStorage(() => localStorage),
-        partialize: state => ({
+        partialize: (state) => ({
           allCatlist: state.allCatlist,
           subCatlist: state.subCatlist,
           highqualityTags: state.highqualityTags,
@@ -363,31 +391,31 @@ export const useSongList = create<Props & Actions>()(
   )
 )
 
-export const useInit = () => useSongList(state => state.init)
+export const useInit = () => useSongList((state) => state.init)
 
-export const useAllCatlist = () => useSongList(state => state.allCatlist)
+export const useAllCatlist = () => useSongList((state) => state.allCatlist)
 
-export const useSubCatlist = () => useSongList(state => state.subCatlist)
+export const useSubCatlist = () => useSongList((state) => state.subCatlist)
 
-export const useHighqualityDesc = () => useSongList(state => state.highquality[state.activeTag])
+export const useHighqualityDesc = () => useSongList((state) => state.highquality[state.activeTag])
 
 export const useHotTags = () =>
   useSongList(useShallow((state) => state.subCatlist?.filter((item) => item.hot) ?? []))
 
-export const useActiveTag = () => useSongList(state => state.activeTag)
+export const useActiveTag = () => useSongList((state) => state.activeTag)
 
-export const useUpdateActiveTag = () => useSongList(state => state.updateActiveTag)
+export const useUpdateActiveTag = () => useSongList((state) => state.updateActiveTag)
 
-export const useHighqualityTags = () => useSongList(state => state.highqualityTags)
+export const useHighqualityTags = () => useSongList((state) => state.highqualityTags)
 
-export const useGetHighqualityTags = () => useSongList(state => state.getHighqualityTags)
+export const useGetHighqualityTags = () => useSongList((state) => state.getHighqualityTags)
 
-const SUB_CATLIST_GROUPS: { name: string; key: CategoryEnum }[] = [
-  { name: '语种', key: CategoryEnum.language },
-  { name: '情感', key: CategoryEnum.emotion },
-  { name: '场景', key: CategoryEnum.scene },
-  { name: '风格', key: CategoryEnum.style },
-  { name: '主题', key: CategoryEnum.theme }
+const SUB_CATLIST_GROUPS: {name: string; key: CategoryEnum}[] = [
+  {name: "语种", key: CategoryEnum.language},
+  {name: "情感", key: CategoryEnum.emotion},
+  {name: "场景", key: CategoryEnum.scene},
+  {name: "风格", key: CategoryEnum.style},
+  {name: "主题", key: CategoryEnum.theme}
 ]
 
 /**
@@ -401,7 +429,7 @@ export const useReduceSubCatlist = () => {
 
   return useMemo(
     () =>
-      SUB_CATLIST_GROUPS.map(({ name, key }) => ({
+      SUB_CATLIST_GROUPS.map(({name, key}) => ({
         name,
         key,
         list: subCatlist?.filter((item) => item.category === key) ?? []
@@ -409,5 +437,3 @@ export const useReduceSubCatlist = () => {
     [subCatlist]
   )
 }
-
-

@@ -42,13 +42,16 @@ const BasicLayout: FC = () => {
     }
   }, [showFooter])
 
+  // useRouteProps 每次渲染都返回新对象，依赖它会让本 effect 每次渲染都执行。
+  // 改依赖稳定的 parentKey + pathname：pathname 必须保留——/playList/:id 路由没有
+  // parentKey，从「我喜欢的音乐」切到其它歌单时要靠 pathname 变化重置菜单高亮。
   useEffect(() => {
     if (pathname === "/playList/2130937924") {
       setActiveMenu(MenuKeyEnum.MY_LOVE_MUSIC)
     } else {
       setActiveMenu(routeProps.parentKey || "")
     }
-  }, [routeProps])
+  }, [routeProps.parentKey, pathname])
 
   return (
     <Flex vertical className={classNames("relative h-[100vh] min-w-[1280px] overflow-y-hidden")}>

@@ -143,7 +143,7 @@ const SongList = () => {
                         />
                       </Flex>
                     </div>
-                    <span className=" cursor-pointer text-[14px] line-clamp-2 text-[#333333] leading-[20px] hover:text-[#000000]">
+                    <span className=" cursor-pointer text-[14px] line-clamp-2 text-[var(--text-strong)] leading-[20px] hover:text-[var(--text-strong)]">
                       {item.name}
                     </span>
                   </Flex>
@@ -180,14 +180,14 @@ const SongList = () => {
             <Flex vertical gap={12} flex={1}>
               <Button
                 ghost
-                icon={<MenuUnfoldOutlined style={{color: "#E7AA5A"}} />}
+                icon={<MenuUnfoldOutlined style={{color: "var(--text-mute)"}} />}
                 shape="round"
-                style={{width: 120, borderColor: "#E7AA5A", color: "#E7AA5A"}}>
+                style={{width: 120, borderColor: "#E7AA5A", color: "var(--text-mute)"}}>
                 精品歌单
               </Button>
               <span className=" text-[18px] text-[#ffffff]">{highqualityDesc?.name}</span>
               {highqualityDesc?.copywriter && (
-                <span className="text-[#7D829E]">{highqualityDesc?.copywriter}</span>
+                <span className="text-[var(--text-sub)]">{highqualityDesc?.copywriter}</span>
               )}
               <span className=" text-[14px] line-clamp-2 leading-[18px]">
                 {highqualityDesc?.description}
@@ -196,7 +196,7 @@ const SongList = () => {
           </Flex>
           <div
             className=" blur-[50px] absolute top-0 left-0 bottom-0 right-0 z-0"
-            style={{backgroundImage: `url(${highqualityDesc?.coverImgUrl})`}}
+            style={{backgroundImage: `url(${highqualityDesc?.coverImgUrl}?param=100y100)`}}
           />
           <div className=" absolute top-0 left-0 bottom-0 right-0 z-0 bg-[rgba(0, 0, 0, 0.5)]" />
         </Flex>
@@ -206,7 +206,7 @@ const SongList = () => {
           flex={1}
           vertical
           gap={20}
-          className=" bg-[#ffffff] rounded-[20px] p-[16px] min-h-[300px]">
+          className=" bg-[var(--surface)] rounded-[20px] p-[16px] min-h-[300px]">
           <Flex gap={12} justify="space-between">
             <Popover
               getPopupContainer={(node) => node}

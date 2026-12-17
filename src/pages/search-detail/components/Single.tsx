@@ -42,9 +42,9 @@ const Single = (props: ComponentProps<ISearchSongItem>) => {
               align="center"
               gap={12}
               className={classNames(
-                {"bg-[#F9F9F9]": index % 2 === 0},
+                {"bg-[var(--surface-2)]": index % 2 === 0},
                 "h-[40px]",
-                "hover:bg-[#EEEFF0]"
+                "hover:bg-[var(--hover-bg)]"
               )}>
               <Flex justify="space-between" className="w-[6%]" gap={8}>
                 <PlayStatus id={item.id} className=" pl-[12px]">
@@ -56,7 +56,7 @@ const Single = (props: ComponentProps<ISearchSongItem>) => {
                 <HighlightText content={item.name} pattern={keywords} />
                 <Flex flex={1} align="center" gap={4}>
                   {item.alia?.length !== 0 && (
-                    <span className="text-[#878888]  line-clamp-1">{`(${item?.alia?.join()})`}</span>
+                    <span className="text-[var(--text-sub)]  line-clamp-1">{`(${item?.alia?.join()})`}</span>
                   )}
                   {item?.sq && <Tag>SQ</Tag>}
                   {!!item?.mv && (
@@ -73,10 +73,10 @@ const Single = (props: ComponentProps<ISearchSongItem>) => {
               <div className="w-[20%]">
                 <Artists data={item?.ar} />
               </div>
-              <div className=" w-[20%] text-[#525353] hover:text-[#252526] cursor-pointer">
+              <div className=" w-[20%] text-[var(--text-2)] hover:text-[var(--text-strong)] cursor-pointer">
                 {item?.al?.name}
               </div>
-              <div className="w-[5%] text-[#ADADAE]">{Utils.formatSeconds(item?.dt)}</div>
+              <div className="w-[5%] text-[var(--text-mute)]">{Utils.formatSeconds(item?.dt)}</div>
             </Flex>
           )
         }}

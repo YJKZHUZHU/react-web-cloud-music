@@ -1,6 +1,6 @@
 /** @format */
 
-import {useEffect, useRef, useState} from "react"
+import {memo, useEffect, useRef, useState} from "react"
 import {DeleteOutlined, SearchOutlined, UserOutlined} from "@ant-design/icons"
 import {AutoComplete, Flex, Modal, Spin, Tag} from "antd"
 import {history} from "@umijs/max"
@@ -29,6 +29,7 @@ import song from "@/assets/song.png"
 import album from "@/assets/album.png"
 import playlist from "@/assets/playlist.png"
 import {HighlightText} from "@/components"
+import ThemeIcon from "@/components/ThemeIcon"
 
 const {confirm} = Modal
 
@@ -125,14 +126,14 @@ const Search = () => {
         <HighlightText content={item.name} pattern={keywords} />
         {item.alias && Array.isArray(item.alias) && item.alias.length !== 0 && (
           <HighlightText
-            className=" text-[#888888] px-[2px]"
+            className=" text-[var(--text-sub)] px-[2px]"
             content={`(${item.alias.join()})`}
             pattern={keywords}
           />
         )}
         {item.transNames && Array.isArray(item.transNames) && item.transNames.length !== 0 && (
           <HighlightText
-            className=" text-[#888888] px-[2px]"
+            className=" text-[var(--text-sub)] px-[2px]"
             content={`(${item.transNames.join()})`}
             pattern={keywords}
           />
@@ -174,7 +175,7 @@ const Search = () => {
                 <DeleteOutlined onClick={onDelete} />
               </Flex>
               {searchHistoryList.length > 5 && (
-                <span className=" text-[#535454] cursor-pointer hover:text-[#1E1E1F]">
+                <span className=" text-[var(--text-2)] cursor-pointer hover:text-[var(--text-strong)]">
                   查看全部
                 </span>
               )}
@@ -203,31 +204,31 @@ const Search = () => {
           </Flex>
         )}
         <Flex vertical gap={18}>
-          <span className="px-[12px] text-[#545455]">热搜榜</span>
+          <span className="px-[12px] text-[var(--text-2)]">热搜榜</span>
           <Flex vertical gap={12} className="">
             {hotList.map((item, index) => {
               return (
                 <Flex
                   onClick={() => onTopLink(item)}
-                  className="cursor-pointer px-[12px] py-[6px] hover:bg-[#EDEDEF]"
+                  className="cursor-pointer px-[12px] py-[6px] hover:bg-[var(--hover-bg)]"
                   gap={8}
                   align="center"
                   key={item.searchWord}>
                   <span
                     className={classNames(
                       "text-[17px]",
-                      index <= 2 ? "text-[#FB202D]" : "text-[#B3B3B3]",
+                      index <= 2 ? "text-[#FB202D]" : "text-[var(--text-mute)]",
                       "mr-[10px]"
                     )}>
                     {index + 1}
                   </span>
                   <span
                     className={classNames(
-                      index <= 2 ? "text-[#252525] font-[600]" : "text-[#272828]"
+                      index <= 2 ? "text-[var(--text-strong)] font-[600]" : "text-[var(--text-strong)]"
                     )}>
                     {item.searchWord}
                   </span>
-                  <span className="text-[#C1C1C1]">{item.score}</span>
+                  <span className="text-[var(--text-mute)]">{item.score}</span>
                   {item.iconUrl && <img className="h-[12px]" src={`${item.iconUrl}`} />}
                 </Flex>
               )
@@ -248,18 +249,18 @@ const Search = () => {
               <Flex vertical key={item.key} gap={8}>
                 <Flex align="center" gap={4}>
                   {item.key === SUGGEST_TYOE_ENUM.songs && (
-                    <img className="h-[16px] w-[16px]" src={song} />
+                    <ThemeIcon className="h-[16px] w-[16px]" color="var(--text-sub)" src={song} />
                   )}
                   {item.key === SUGGEST_TYOE_ENUM.artists && (
-                    <UserOutlined className="text-[16px] text-[#8A8A8A]" />
+                    <UserOutlined className="text-[16px] text-[var(--text-sub)]" />
                   )}
                   {item.key === SUGGEST_TYOE_ENUM.albums && (
-                    <img className="h-[16px] w-[16px]" src={album} />
+                    <ThemeIcon className="h-[16px] w-[16px]" color="var(--text-sub)" src={album} />
                   )}
                   {item.key === SUGGEST_TYOE_ENUM.playlists && (
-                    <img className="h-[16px] w-[16px]" src={playlist} />
+                    <ThemeIcon className="h-[16px] w-[16px]" color="var(--text-sub)" src={playlist} />
                   )}
-                  <span className="text-[#878788]">{item.name}</span>
+                  <span className="text-[var(--text-sub)]">{item.name}</span>
                 </Flex>
                 <Flex vertical>
                   {item.list.map((d) => {
@@ -268,7 +269,7 @@ const Search = () => {
                         onClick={() => onSuggestLink(item.searchType, d.name, d.id)}
                         align="center"
                         key={d.id}
-                        className=" cursor-pointer py-[6px] pl-[16px] hover:bg-[#EDEDEF]">
+                        className=" cursor-pointer py-[6px] pl-[16px] hover:bg-[var(--hover-bg)]">
                         {item.key === SUGGEST_TYOE_ENUM.songs && renderSong(d)}
                         {item.key === SUGGEST_TYOE_ENUM.artists &&
                           renderArtist(d as unknown as Artist)}
@@ -340,4 +341,5 @@ const Search = () => {
     />
   )
 }
-export default Search
+// memo：父级 Header 重渲染时，搜索框（含 AutoComplete 弹层）跳过无谓重渲染
+export default memo(Search)

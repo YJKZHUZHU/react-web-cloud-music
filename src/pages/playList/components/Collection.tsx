@@ -61,18 +61,20 @@ const Collection = (props: Props) => {
                   size={100}
                   className="bg-#D74D45"
                   icon={<UserOutlined />}
-                  src={item.avatarUrl}
+                  // 100px 显示却加载原图浪费带宽：按网易云图片裁剪约定取 2 倍图（200y200）适配高分屏；
+                  // 无头像时保持 undefined，让 Avatar 回退到 icon
+                  src={item.avatarUrl ? `${item.avatarUrl}?param=200y200` : undefined}
                 />
                 <Flex vertical gap={4}>
                   <Flex align="center" gap={4}>
                     <span
                       onClick={() => history.push(`/homepage/${item.userId}`)}
-                      className="cursor-pointer text-[#262626] hover:text-[#000000] text-[16px]">
+                      className="cursor-pointer text-[var(--text-strong)] hover:text-[var(--text-strong)] text-[16px]">
                       {item.nickname}
                     </span>
                     <img className="h-[16px]" src={item.gender === 1 ? man : woman} />
                   </Flex>
-                  <span className="text-[#939393] text-[14px]">{item.signature || "无"}</span>
+                  <span className="text-[var(--text-sub)] text-[14px]">{item.signature || "无"}</span>
                 </Flex>
               </Flex>
             )

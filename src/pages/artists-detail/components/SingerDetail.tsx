@@ -42,14 +42,14 @@ const SingerDetail = (props: Props) => {
     <Spin spinning={loading} description="Loading...">
       <Flex style={{minHeight: virtualListHeight}} className="" vertical gap={32}>
         <Flex vertical gap={18}>
-          <span className="text-[#272728] font-bold">{name}简介</span>
-          <div className="text-[#868787] text-[14px]">{detail?.briefDesc}</div>
+          <span className="text-[var(--text-strong)] font-bold">{name}简介</span>
+          <div className="text-[var(--text-sub)] text-[14px]">{detail?.briefDesc}</div>
         </Flex>
         {detail?.introduction?.map((item) => {
           return (
             <Flex vertical gap={18} key={item.ti}>
-              <span className="text-[#272728] font-bold">{item.ti}</span>
-              <div className="text-[#868787] text-[14px]">{item.txt}</div>
+              <span className="text-[var(--text-strong)] font-bold">{item.ti}</span>
+              <div className="text-[var(--text-sub)] text-[14px]">{item.txt}</div>
             </Flex>
           )
         })}

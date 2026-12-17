@@ -19,17 +19,22 @@ const Album = (props: Props) => {
   const [loading, setLoading] = useState(false)
   const hasMoreRef = useRef(false)
   const pageRef = useRef({limit: 30, offset: 0})
+  // 并发守卫：同一帧内多个 scroll 事件可能连续通过 state 判断
+  const loadingRef = useRef(false)
 
   const getData = async () => {
+    if (loadingRef.current) return
+    loadingRef.current = true
+    setLoading(true)
     try {
-      setLoading(true)
       const res = await artistAlbum({id, ...pageRef.current})
       hasMoreRef.current = res.data.more
-      setList([...list, ...(res.data?.hotAlbums || [])])
-      setLoading(false)
+      setList((prev) => [...prev, ...(res.data?.hotAlbums || [])])
     } catch (error) {
-      setLoading(false)
       console.log("error", error)
+    } finally {
+      loadingRef.current = false
+      setLoading(false)
     }
   }
 
@@ -79,9 +84,9 @@ const Album = (props: Props) => {
               onClick={() => history.push(`/album/${item.id}`)}
               gap={16}
               className={classNames(
-                {"bg-[#F9F9F9]": index % 2 === 0},
+                {"bg-[var(--surface-2)]": index % 2 === 0},
                 "h-[80px] px-[12px]",
-                "hover:bg-[#EEEFF0] hover:cursor-pointer"
+                "hover:bg-[var(--hover-bg)] hover:cursor-pointer"
               )}>
               <div
                 style={{
@@ -101,16 +106,16 @@ const Album = (props: Props) => {
               </div>
 
               <Flex align="center" gap={4} flex={1}>
-                <span className=" line-clamp-1 text-[#282828] hover:text-[#010302]">
+                <span className=" line-clamp-1 text-[var(--text-strong)] hover:text-[var(--text-strong)]">
                   {item.name}
                 </span>
                 {item?.transNames && item?.transNames.length !== 0 && (
-                  <span className="text-[#B0B0B2] line-clamp-1">({item.transNames.join()})</span>
+                  <span className="text-[var(--text-mute)] line-clamp-1">({item.transNames.join()})</span>
                 )}
               </Flex>
 
-              <span className="w-[50px] text-[#B0B0B2]">{item.size}首</span>
-              <span className="w-[150px] text-[#B0B0B2]">
+              <span className="w-[50px] text-[var(--text-mute)]">{item.size}首</span>
+              <span className="w-[150px] text-[var(--text-mute)]">
                 发行时间{dayjs(item?.publishTime).format("YYYY-MM-DD")}
               </span>
             </Flex>

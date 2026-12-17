@@ -22,14 +22,14 @@ const Card: FC<IProps> = (props) => {
     <Flex
       gap={16}
       vertical
-      className={classNames("bg-[#ffffff] rounded-[20px] p-[16px]", className)}>
+      className={classNames("bg-[var(--surface)] rounded-[20px] p-[16px]", className)}>
       <Flex justify="space-between" align="center" className={titleClassName}>
-        <span className="text-[#7D829E] flex-1">{title}</span>
+        <span className="text-[var(--text-sub)] flex-1">{title}</span>
         <Flex
           onClick={onLink}
           align="center"
           gap={4}
-          className="text-[#7D829E] hover:text-[#000000] text-[14px] cursor-pointer">
+          className="text-[var(--text-sub)] hover:text-[var(--text-strong)] text-[14px] cursor-pointer">
           <span>更多</span>
           <RightOutlined />
         </Flex>

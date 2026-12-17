@@ -1,5 +1,6 @@
 /** @format */
 
+import {useMemo} from "react"
 import {VideoCameraOutlined} from "@ant-design/icons"
 import Utils from "@/help"
 import {Flex} from "antd"
@@ -14,7 +15,7 @@ import styles from "../index.scss"
 const Video = (props: ComponentProps<IVideoItem>) => {
   const {keywords, height, data, onScroll} = props
 
-  const wrapData = Utils.chunkArray(data || [], 5)
+  const wrapData = useMemo(() => Utils.chunkArray(data || [], 5), [data])
 
   return (
     <VirtualList
@@ -26,9 +27,9 @@ const Video = (props: ComponentProps<IVideoItem>) => {
       styles={{verticalScrollBarThumb: {display: "none"}}}
       onScroll={onScroll}
       itemKey="key">
-      {(item: {key: number; list: IVideoItem[]}, index) => {
+      {(item: {key: number; list: IVideoItem[]}) => {
         return (
-          <Flex key={index} wrap gap={24} className={classNames("h-[180px]")}>
+          <Flex key={item.key} wrap gap={24} className={classNames("h-[180px]")}>
             {item?.list?.map((item) => {
               const artists = item?.creator?.map((item) => ({name: item.userName, id: item.userId}))
               return (
@@ -43,6 +44,8 @@ const Video = (props: ComponentProps<IVideoItem>) => {
                       className="cursor-pointer rounded-[5px] h-[126px] w-full"
                       height={126}
                       width="100%"
+                      size={[224, 126]}
+                      multiple={2}
                       src={item.coverUrl}
                     />
                     <span className=" absolute right-[8px] bottom-[8px] text-[#ffffff] text-[12px]">

@@ -70,7 +70,7 @@ export default function () {
 
   return (
     <Flex vertical gap={12} flex={1}>
-      <Flex gap={12} vertical className=" bg-[#ffffff] rounded-[20px] p-[16px] min-h-[442px]">
+      <Flex gap={12} vertical className=" bg-[var(--surface)] rounded-[20px] p-[16px] min-h-[442px]">
         <Top
           onLink={(activeTag) => onLink(activeTag, TagEnum.area)}
           title="最新MV"
@@ -80,16 +80,16 @@ export default function () {
         />
         <List data={newMvList} loading={newMvLoading} />
       </Flex>
-      <Flex gap={12} vertical className=" bg-[#ffffff] rounded-[20px] p-[16px] min-h-[442px]">
+      <Flex gap={12} vertical className=" bg-[var(--surface)] rounded-[20px] p-[16px] min-h-[442px]">
         <Top title="热播MV" onLink={(activeTag) => onLink(activeTag, TagEnum.order)} />
         <List data={hotMvList} loading={hotMvLoading} />
       </Flex>
-      <Flex gap={12} vertical className=" bg-[#ffffff] rounded-[20px] p-[16px] min-h-[442px]">
+      <Flex gap={12} vertical className=" bg-[var(--surface)] rounded-[20px] p-[16px] min-h-[442px]">
         <Top title="网易出品" onLink={(activeTag) => onLink(activeTag, TagEnum.type)} />
         <List data={rcmdMvList} loading={rcmdMvLoading} />
       </Flex>
 
-      <Flex gap={12} vertical className=" bg-[#ffffff] rounded-[20px] p-[16px] min-h-[442px]">
+      <Flex gap={12} vertical className=" bg-[var(--surface)] rounded-[20px] p-[16px] min-h-[442px]">
         <Top
           onLink={(activeTag) => history.push(`/top-mv?area=${activeTag}`)}
           title="MV排行榜"
@@ -107,9 +107,9 @@ export default function () {
                   key={item.id}
                   className="w-[49%] cursor-pointer">
                   <Flex vertical gap={4} className=" self-center">
-                    <span className="text-[#878888] text-[20px] font-bold">{index + 1}</span>
+                    <span className="text-[var(--text-sub)] text-[20px] font-bold">{index + 1}</span>
                     {index + 1 === item.lastRank && (
-                      <span className="text-[#878888] text-[20px]">-</span>
+                      <span className="text-[var(--text-sub)] text-[20px]">-</span>
                     )}
                     {index + 1 < item?.lastRank && <img width={12} src={heatUp} alt="" />}
 
@@ -140,10 +140,10 @@ export default function () {
                     </Flex>
                   </div>
                   <Flex vertical gap={12} flex={1} className=" mt-[12px]">
-                    <span className=" line-clamp-1 cursor-pointer text-[#262727] hover:text-[#101010]">
+                    <span className=" line-clamp-1 cursor-pointer text-[var(--text-strong)] hover:text-[var(--text-strong)]">
                       {item?.mv?.title}
                     </span>
-                    <Artists color="#262727" hoverColor="#0B0B0B" data={item?.artists} />
+                    <Artists color="var(--text-strong)" hoverColor="var(--text-strong)" data={item?.artists} />
                   </Flex>
                 </Flex>
               )

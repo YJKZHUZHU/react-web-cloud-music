@@ -87,8 +87,8 @@ export default function () {
       flex={1}
       vertical
       gap={12}
-      className=" bg-[#ffffff] rounded-[20px] p-[16px]">
-      <span className="text-[18px] text-[#262627] font-bold">{nickName}的粉丝</span>
+      className=" bg-[var(--surface)] rounded-[20px] p-[16px]">
+      <span className="text-[18px] text-[var(--text-strong)] font-bold">{nickName}的粉丝</span>
       <Spin spinning={loading} description="Loading...">
         {list.length === 0 && !loading ? (
           <Empty
@@ -113,9 +113,9 @@ export default function () {
                   key={item.userId}
                   align="center"
                   className={classNames(
-                    {"bg-[#F9F9F9]": index % 2 === 0},
+                    {"bg-[var(--surface-2)]": index % 2 === 0},
                     "h-[120px] px-[12px]",
-                    "hover:bg-[#EEEFF0] hover:cursor-pointer"
+                    "hover:bg-[var(--hover-bg)] hover:cursor-pointer"
                   )}
                   gap={16}>
                   <div className=" relative">
@@ -137,7 +137,7 @@ export default function () {
                     )}
                   </div>
                   <Flex align="center" gap={4} flex={1}>
-                    <span className="font-bold text-[#282828] hover:text-[#010302]">
+                    <span className="font-bold text-[var(--text-strong)] hover:text-[var(--text-strong)]">
                       {item.nickname}
                       {item?.signature && `(${item.signature})`}
                     </span>
@@ -151,9 +151,9 @@ export default function () {
                     )}
                   </Flex>
 
-                  <span className=" w-[150px] text-[#535353]">歌单：{item.playlistCount}</span>
+                  <span className=" w-[150px] text-[var(--text-2)]">歌单：{item.playlistCount}</span>
 
-                  <span className=" text-[#535353] w-[200px] text-right">
+                  <span className=" text-[var(--text-2)] w-[200px] text-right">
                     粉丝：{Utils.tranNumber(item.followeds, 0)}
                   </span>
                 </Flex>

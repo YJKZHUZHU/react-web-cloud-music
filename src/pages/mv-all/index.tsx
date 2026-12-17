@@ -2,7 +2,7 @@
 
 import {Flex, Spin} from "antd"
 import {MV_AREA, MV_SORT, MV_TYPE} from "@/constants/mv"
-import {useEffect, useRef, useState} from "react"
+import {useEffect, useMemo, useRef, useState} from "react"
 import {useQuery, useVirtualListHeight} from "@/hooks"
 import {IMvAllParams, mvAll} from "@/api/mv"
 import VirtualList from "rc-virtual-list"
@@ -43,6 +43,8 @@ export default function () {
 
   const hasMoreRef = useRef(false)
   const countRef = useRef(0)
+  // 并发守卫：loading 是 state，同一帧内多个 scroll 事件可能连续通过，需同步标志互斥
+  const loadingRef = useRef(false)
 
   const paramRef = useRef<IMvAllParams>({
     area,
@@ -74,17 +76,21 @@ export default function () {
   ]
 
   const getList = async (init: boolean = false) => {
+    // init=true（切换标签）需放行；滚动追加用同步标志拦截并发
+    if (!init && loadingRef.current) return
+    loadingRef.current = true
+    setLoading(true)
     try {
-      setLoading(true)
       const res = await mvAll(paramRef.current)
-      setLoading(false)
       hasMoreRef.current = res.hasMore
       countRef.current = res.count
-      setList(init ? res.data : list.concat(res.data))
+      setList((prev) => (init ? res.data : [...prev, ...res.data]))
       console.log("res--111", res.data)
     } catch (error) {
-      setLoading(false)
       console.log("error", error)
+    } finally {
+      loadingRef.current = false
+      setLoading(false)
     }
   }
 
@@ -116,10 +122,10 @@ export default function () {
     getList()
   }, [])
 
-  const wrapList = Utils.chunkArray(list, 5)
+  const wrapList = useMemo(() => Utils.chunkArray(list, 5), [list])
 
   return (
-    <Flex flex={1} gap={12} vertical className=" bg-[#ffffff] rounded-[20px] p-[16px]">
+    <Flex flex={1} gap={12} vertical className=" bg-[var(--surface)] rounded-[20px] p-[16px]">
       <Flex vertical gap={12}>
         {tagList?.map((item) => {
           return (
@@ -174,13 +180,13 @@ export default function () {
                           <span> {Utils.tranNumber(item.playCount, 0)}</span>
                         </Flex>
                       </div>
-                      <div className=" text-[12px] w-[200px] line-clamp-1 text-[#282828] hover:text-[#010302]">
+                      <div className=" text-[12px] w-[200px] line-clamp-1 text-[var(--text-strong)] hover:text-[var(--text-strong)]">
                         {item.name}
                       </div>
                       <Artists
                         max={1}
-                        color="#B3B3B3"
-                        hoverColor="#7C7D7D"
+                        color="var(--text-mute)"
+                        hoverColor="var(--text-sub)"
                         className="text-[12px]"
                         data={item.artists}
                       />

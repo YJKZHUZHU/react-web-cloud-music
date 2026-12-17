@@ -1,6 +1,6 @@
 /** @format */
 
-import React, {useEffect, useRef, useState} from "react"
+import React, {useEffect, useMemo, useRef, useState} from "react"
 import {Spin, message, Flex} from "antd"
 import {history} from "@umijs/max"
 import VirtualList from "rc-virtual-list"
@@ -55,10 +55,10 @@ export default function () {
     getList()
   }, [])
 
-  const wrapList = Utils.chunkArray(list, 5)
+  const wrapList = useMemo(() => Utils.chunkArray(list, 5), [list])
 
   return (
-    <Flex vertical flex={1} className=" bg-[#ffffff] rounded-[20px] p-[16px]">
+    <Flex vertical flex={1} className=" bg-[var(--surface)] rounded-[20px] p-[16px]">
       <Spin spinning={loading} description="Loading..." delay={500}>
         <VirtualList
           className="flex-1"
@@ -89,7 +89,7 @@ export default function () {
                         />
                         <PlayVideoIcon />
                       </div>
-                      <span className=" w-[200px] line-clamp-1 text-[#282828] hover:text-[#010302]">
+                      <span className=" w-[200px] line-clamp-1 text-[var(--text-strong)] hover:text-[var(--text-strong)]">
                         {item.name}
                       </span>
                     </Flex>

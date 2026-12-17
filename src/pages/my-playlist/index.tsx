@@ -70,7 +70,7 @@ export default function () {
                   />
                 </Flex>
               </div>
-              <span className=" cursor-pointer text-[14px] line-clamp-2 text-[#333333] leading-[20px] hover:text-[#000000]">
+              <span className=" cursor-pointer text-[14px] line-clamp-2 text-[var(--text-strong)] leading-[20px] hover:text-[var(--text-strong)]">
                 {item.name}
               </span>
             </Flex>
@@ -82,12 +82,12 @@ export default function () {
   return (
     <Spin spinning={songListLoading} description="Loading...">
       <Flex flex={1} vertical gap={24}>
-        <Flex flex={1} vertical gap={12} className=" bg-[#ffffff] rounded-[20px] p-[16px]">
+        <Flex flex={1} vertical gap={12} className=" bg-[var(--surface)] rounded-[20px] p-[16px]">
           <span>创建的歌单</span>
 
           {renderList(creatorSongList)}
         </Flex>
-        <Flex flex={1} vertical gap={12} className=" bg-[#ffffff] rounded-[20px] p-[16px]">
+        <Flex flex={1} vertical gap={12} className=" bg-[var(--surface)] rounded-[20px] p-[16px]">
           <span>收藏的歌单</span>
           {renderList(favoriteSongList)}
         </Flex>

@@ -1,8 +1,8 @@
 /** @format */
 
-import { defineConfig } from "@umijs/max";
+import {defineConfig} from "@umijs/max"
 // import px2rem from 'postcss-plugin-px2rem'
-import routes from "./routes";
+import routes from "./routes"
 
 // 说明：原先这里 import 了 CompressionWebpackPlugin / lessToJs / fs / path 并定义了 prodGzipList，
 // 但注册插件的 chainWebpack 整段被注释掉了 —— 即 gzip 从未真正开启，dist 里也没有 .gz。
@@ -10,7 +10,7 @@ import routes from "./routes";
 // 并在 chainWebpack 里注册插件。
 
 //判断只有在生产模式才开启
-const IS_PROD = ["production", "prod"].includes(process.env.NODE_ENV!);
+const IS_PROD = ["production", "prod"].includes(process.env.NODE_ENV!)
 
 export default defineConfig({
   model: {},
@@ -22,15 +22,23 @@ export default defineConfig({
     default: "zh-CN",
     antd: true,
     // default true, when it is true, will use `navigator.language` overwrite default
-    baseNavigator: true,
+    baseNavigator: true
+  },
+  // antd 6 已原生使用 dayjs、src 无 moment 引用，但 umi 的 locale 插件在 locale.antd=true 时
+  // 会按 moment 解析 locale（见 @umijs/plugins/dist/locale.js 的 resolveKey），导致主包打入 moment.js。
+  // 开启 moment2dayjs 后 moment 会被 alias 到 dayjs、locale 的 resolveKey 也切到 dayjs，从而不再打包 moment。
+  // preset:"antd" 会额外注入 antd4 依赖的 dayjs 插件（isSameOrBefore 等），antd 6 已自带无需注入，
+  // 这里选 "none" 只保留 alias moment→dayjs 的收益。
+  moment2dayjs: {
+    preset: "none"
   },
   exportStatic: false,
   antd: {
     import: false,
     configProvider: {},
     styleProvider: {
-      hashPriority: "high", // https://ant.design/docs/react/compatible-style-cn#where-%E9%80%89%E6%8B%A9%E5%99%A8
-    },
+      hashPriority: "high" // https://ant.design/docs/react/compatible-style-cn#where-%E9%80%89%E6%8B%A9%E5%99%A8
+    }
   },
   // mako: {},
   // dynamicImport: {
@@ -64,7 +72,7 @@ export default defineConfig({
   // },
 
   codeSplitting: {
-    jsStrategy: "granularChunks",
+    jsStrategy: "granularChunks"
   },
   // chainWebpack(config, { webpack }) {
   //   config.merge({
@@ -112,6 +120,6 @@ export default defineConfig({
   //   });
   // },
   npmClient: "pnpm",
-  tailwindcss: {},
+  tailwindcss: {}
   // mako: {},
-});
+})

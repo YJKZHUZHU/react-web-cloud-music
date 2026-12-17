@@ -19,18 +19,15 @@ import classNames from "classnames"
 import {
   useGetDetail,
   useGetLikelist,
-  useLikelist,
   useLoading,
   usePlayListDetailData
 } from "@/store/playlistDetail"
 import {ListTable, Collection} from "./components"
 import {
   useGetSongInfo,
-  usePlayRecord,
-  useSetPlayRecord,
+  usePlayer,
   useSetPlayRecordTip,
   useSetPlayHistory,
-  usePlayHistory,
   ISongsItem,
   useIsRemind,
   useSetIsRemind
@@ -39,18 +36,20 @@ import {MouseEventHandler, useEffect, useMemo, useState} from "react"
 import {CommentTypeEnum} from "@/types/comment"
 import {useVirtualListHeight} from "@/hooks"
 
+// 虚拟列表高度补偿：滚动容器高度需减去本页固定 chrome 才是歌曲列表的可视高度。
+// 页面内边距 32 + 头图与 Tabs 间距 24 + 头部信息区 ~226 + Tabs 导航 ~46 + 表头 38 ≈ 366。
+// 与 search-detail 页用常量偏移（virtualHeight - 163）同思路；头部高度随标签/简介略有浮动，需视觉校准。
+const LIST_HEIGHT_OFFSET = 366
+
 const PlayList = () => {
   const [showAll, setShowAll] = useState(false)
   const {id} = useParams() as unknown as {id: string}
   const getSongInfo = useGetSongInfo()
-  const playHistory = usePlayHistory()
   const getLikelist = useGetLikelist()
 
   const setPlayHistory = useSetPlayHistory()
   const playListDetail = usePlayListDetailData(Number(id))!
   const getDetail = useGetDetail()
-  const playRecord = usePlayRecord()
-  const setPlayRecord = useSetPlayRecord()
   const setPlayRecordTip = useSetPlayRecordTip()
   const isRemind = useIsRemind()
   const setIsRemind = useSetIsRemind()
@@ -58,6 +57,13 @@ const PlayList = () => {
   const [open, setIsOpen] = useState(false)
 
   const loading = useLoading()
+  // 不再订阅 playHistory / playRecord：它们每切歌都变，订阅会让整页（含千行表）跟着重渲染。
+  // playHistory 改为 onAdd 回调内按需 getState 读取
+  const virtualHeight = useVirtualListHeight(0)
+  const listHeight = useMemo(
+    () => (virtualHeight !== 0 ? Math.max(virtualHeight - LIST_HEIGHT_OFFSET, 0) : 0),
+    [virtualHeight]
+  )
 
   useEffect(() => {
     getLikelist()
@@ -97,6 +103,8 @@ const PlayList = () => {
   const onAdd: MouseEventHandler<HTMLSpanElement> = (e) => {
     e.stopPropagation()
     const tracks = playListDetail?.playlist?.tracks ?? []
+    // 回调内按需读取最新 playHistory，避免在组件顶层订阅导致每切歌整页重渲染
+    const playHistory = usePlayer.getState().playHistory
     const existedIds = new Set(playHistory.map((item) => item.id))
     const added = tracks.filter((item) => !existedIds.has(item.id)) as ISongsItem[]
 
@@ -108,39 +116,59 @@ const PlayList = () => {
     setPlayRecordTip("已添加到播放列表")
   }
 
-  const items = [
-    {
-      label: "歌曲列表",
-      key: "1",
-      children: <ListTable data={playListDetail?.playlist.tracks! || []} loading={loading} />
-    },
-    {
-      label: commentTabContent,
-      key: "2",
-      children: (
-        <div className=" min-h-[200px]">
-          <Comment id={Number(id)} type={CommentTypeEnum.playList} />
-        </div>
-      )
-    },
-    {
-      label: "收藏者",
-      key: "3",
-      children: (
-        <div className=" min-h-[200px]">
-          <Collection id={Number(id)} />
-        </div>
-      )
-    }
-  ]
+  // Comment / Collection 的 JSX 用 useMemo 稳定引用：只依赖 id，
+  // 歌曲数据 / loading 变化时不会重建这两个子树，避免无谓的重挂载与重渲染
+  const commentNode = useMemo(
+    () => (
+      <div className=" min-h-[200px]">
+        <Comment id={Number(id)} type={CommentTypeEnum.playList} />
+      </div>
+    ),
+    [id]
+  )
+  const collectionNode = useMemo(
+    () => (
+      <div className=" min-h-[200px]">
+        <Collection id={Number(id)} />
+      </div>
+    ),
+    [id]
+  )
+
+  const items = useMemo(
+    () => [
+      {
+        label: "歌曲列表",
+        key: "1",
+        children: (
+          <ListTable
+            key={id}
+            data={playListDetail?.playlist.tracks! || []}
+            loading={loading}
+            height={listHeight}
+          />
+        )
+      },
+      {
+        label: commentTabContent,
+        key: "2",
+        children: commentNode
+      },
+      {
+        label: "收藏者",
+        key: "3",
+        children: collectionNode
+      }
+    ],
+    [id, playListDetail, loading, listHeight, commentTabContent, commentNode, collectionNode]
+  )
 
   return (
     <Flex
       flex={1}
       vertical
       gap={24}
-      // style={{minHeight: virtualListHeight}}
-      className={classNames("bg-[#ffffff] rounded-[20px] p-[16px] ")}>
+      className={classNames("bg-[var(--surface)] rounded-[20px] p-[16px] ")}>
       <Flex gap={16}>
         <Image
           size={[212, 212]}
@@ -156,12 +184,12 @@ const PlayList = () => {
             <Tag color="red" variant="filled">
               歌单
             </Tag>
-            <span className="text-[18px] font-[600] text-[#262627]">
+            <span className="text-[18px] font-[600] text-[var(--text-strong)]">
               {playListDetail?.playlist?.name}
             </span>
             {!playListDetail?.playlist?.subscribed && (
               <EditOutlined
-                style={{color: "#262627", fontSize: 18}}
+                style={{color: "var(--text-strong)", fontSize: 18}}
                 onClick={() => history.push(`/edit-song-list?id=${playListDetail?.playlist?.id}`)}
               />
             )}
@@ -177,7 +205,7 @@ const PlayList = () => {
             />
 
             <span
-              className="cursor-pointer text-[#40699F]"
+              className="cursor-pointer text-[var(--accent)]"
               onClick={() => history.push(`/homepage/${playListDetail?.playlist?.userId}`)}>
               {playListDetail?.playlist?.creator.nickname}
             </span>
@@ -207,7 +235,7 @@ const PlayList = () => {
           </Flex>
           {label.length !== 0 && (
             <Flex gap={4} align="center">
-              <span className="text-[#363D62]">标签：</span>
+              <span className="text-[var(--text-brand)]">标签：</span>
               <Flex gap={4} align="center">
                 {label.map((item) => {
                   return (
@@ -227,12 +255,12 @@ const PlayList = () => {
 
           <Flex gap={8} align="center">
             <Flex align="center">
-              <span className="text-[#363D62]">歌曲数：</span>
-              <span className="text-[#BABABD]">{playListDetail?.playlist?.trackCount || 0}</span>
+              <span className="text-[var(--text-brand)]">歌曲数：</span>
+              <span className="text-[var(--text-mute)]">{playListDetail?.playlist?.trackCount || 0}</span>
             </Flex>
             <Flex align="center">
-              <span className="text-[#363D62]">播放数：</span>
-              <span className="text-[#BABABD]">
+              <span className="text-[var(--text-brand)]">播放数：</span>
+              <span className="text-[var(--text-mute)]">
                 {Utils.tranNumber(+playListDetail?.playlist?.playCount!, 0) || 0}
               </span>
             </Flex>
@@ -240,11 +268,11 @@ const PlayList = () => {
 
           <Flex align="center" gap={12}>
             <Flex align="center">
-              <span className="text-[#363D62]">简&emsp;介：</span>
+              <span className="text-[var(--text-brand)]">简&emsp;介：</span>
               {playListDetail?.playlist?.description && (
                 <Flex flex={1} align="center" gap={4}>
                   <span
-                    className={classNames("text-[#535353], leading-[20px]", {
+                    className={classNames("text-[var(--text-2)], leading-[20px]", {
                       "line-clamp-1": !showAll
                     })}>
                     {playListDetail?.playlist?.description}
@@ -266,7 +294,7 @@ const PlayList = () => {
       <Tabs defaultActiveKey="1" tabBarStyle={{margin: 0}} items={items} />
       <Modal
         width={400}
-        classNames={{header: "text-center text-[#272828] font-[600] ", body: "flex justify-center"}}
+        classNames={{header: "text-center text-[var(--text-strong)] font-[600] ", body: "flex justify-center"}}
         className=" "
         title="替换播放列表"
         open={open}

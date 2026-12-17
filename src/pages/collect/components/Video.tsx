@@ -3,7 +3,7 @@
 import {Flex} from "antd"
 import {Artists, Image, Tag} from "@/components"
 import VirtualList from "rc-virtual-list"
-import {useEffect, useRef, useState} from "react"
+import {useEffect, useMemo, useRef, useState} from "react"
 import {mv, VideoInfo} from "@/api/collect"
 import empty from "@/assets/empty.png"
 import {history} from "@umijs/max"
@@ -51,22 +51,23 @@ const Video = (props: Props) => {
     getData()
   }, [])
 
+  // 提前到条件 return 之前，避免 useMemo 被条件调用
+  const wrapList = useMemo(() => Utils.chunkArray(data, 5), [data])
+
   if (data.length === 0 && !loading)
     return (
       <Flex vertical gap={8} align="center" justify="center" style={{height: virtualListHeight}}>
         <img src={empty} width={100} />
-        <span className="w-[100px] text-center text-[#535454]">暂无收藏视频</span>
+        <span className="w-[100px] text-center text-[var(--text-2)]">暂无收藏视频</span>
       </Flex>
     )
-
-  const wrapList = Utils.chunkArray(data, 5)
 
   const renderName = (item: VideoInfo) => {
     if (item.type === 0) {
       return (
         <Artists
-          color="#B0B2B2"
-          hoverColor="#7B7B7B"
+          color="var(--text-mute)"
+          hoverColor="var(--text-sub)"
           data={item.creator.map((item) => {
             return {
               id: item.userId,
@@ -77,9 +78,9 @@ const Video = (props: Props) => {
       )
     }
     return (
-      <Flex gap={4} className=" cursor-pointer text-[#B0B2B2] hover:text-[#7B7B7B]">
+      <Flex gap={4} className=" cursor-pointer text-[var(--text-mute)] hover:text-[var(--text-sub)]">
         <span>by</span>
-        <Artists color="#B0B2B2" hoverColor="#7B7B7B" type="user" data={item.creator} />
+        <Artists color="var(--text-mute)" hoverColor="var(--text-sub)" type="user" data={item.creator} />
       </Flex>
     )
   }
@@ -132,7 +133,7 @@ const Video = (props: Props) => {
                   </div>
                   <Flex align="center" className=" mt-[2px]" gap={4}>
                     {item.type === 0 ? <Tag>MV</Tag> : null}
-                    <span className="text-[14px] cursor-pointer flex-1 line-clamp-1 text-[#272728] hover:text-[#000000]">
+                    <span className="text-[14px] cursor-pointer flex-1 line-clamp-1 text-[var(--text-strong)] hover:text-[var(--text-strong)]">
                       {item.title}
                     </span>
                   </Flex>

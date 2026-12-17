@@ -21,6 +21,7 @@ import recentlyPlayed from "@/assets/menu/recentlyPlayed.png"
 import attention from "@/assets/menu/attention.png"
 import attentionActive from "@/assets/menu/attention_active.png"
 import {useActiveMenu, useSetActiveMenu} from "@/store/app"
+import ThemeIcon from "@/components/ThemeIcon"
 
 interface IProps {
   visible: boolean
@@ -33,21 +34,13 @@ const Aside: FC<IProps> = ({visible}) => {
 
   const renderIcon = (key: MenuKeyEnum, icon: string, activeIcon: string) => {
     const active = activeMenu?.includes(key)
+    // 继承 Menu 文字色：常态=菜单文字色，选中=Menu 选中色(主色)，随主题/主色动态变化
     return (
-      <div>
-        <img
-          className={classNames(active ? "inline-block" : "hidden")}
-          alt=""
-          src={activeIcon}
-          width={16}
-        />
-        <img
-          className={classNames(!active ? "inline-block" : "hidden")}
-          alt=""
-          src={icon}
-          width={16}
-        />
-      </div>
+      <ThemeIcon
+        src={active ? activeIcon : icon}
+        color="currentColor"
+        className="w-[16px] h-[16px]"
+      />
     )
   }
 

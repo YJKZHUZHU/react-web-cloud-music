@@ -108,7 +108,7 @@ export default function () {
 
   return (
     <Flex vertical gap={12} flex={1}>
-      <Flex gap={24} className=" bg-[#ffffff] rounded-[20px] p-[16px]" flex={1}>
+      <Flex gap={24} className=" bg-[var(--surface)] rounded-[20px] p-[16px]" flex={1}>
         {loading ? (
           <Flex gap={24} flex={1}>
             <Skeleton.Avatar active size={150} />
@@ -137,7 +137,7 @@ export default function () {
                       src={require(`../../assets/musicVip/${vipLevel}.png`)}
                     />
                   )}
-                  <div className=" bg-[#EBECEC] text-[#262626] text-[14px] px-[8px] py-[2px]  rounded-[20px] flex justify-center items-center">
+                  <div className=" bg-[var(--surface-2)] text-[var(--text-strong)] text-[14px] px-[8px] py-[2px]  rounded-[20px] flex justify-center items-center">
                     Lv{useDetail?.level}
                   </div>
                   <img width={16} alt="" src={useDetail?.profile?.gender === 1 ? man : woman} />
@@ -161,10 +161,10 @@ export default function () {
                       `/care/dynamic/${useDetail?.userPoint?.userId}?nickName=${useDetail?.profile?.nickname}`
                     )
                   }>
-                  <span className="text-[#262727] cursor-pointer text-[18px]">
+                  <span className="text-[var(--text-strong)] cursor-pointer text-[18px]">
                     {useDetail?.profile?.eventCount}
                   </span>
-                  <span className="text-[#535353] hover:text-[#262626] hover:cursor-pointer">
+                  <span className="text-[var(--text-2)] hover:text-[var(--text-strong)] hover:cursor-pointer">
                     动态
                   </span>
                 </Flex>
@@ -178,10 +178,10 @@ export default function () {
                       `/care/follows/${useDetail?.userPoint?.userId}?nickName=${useDetail?.profile?.nickname}`
                     )
                   }>
-                  <span className="text-[#262727] cursor-pointer text-[18px]">
+                  <span className="text-[var(--text-strong)] cursor-pointer text-[18px]">
                     {useDetail?.profile?.follows}
                   </span>
-                  <span className="text-[#535353] hover:text-[#262626] hover:cursor-pointer">
+                  <span className="text-[var(--text-2)] hover:text-[var(--text-strong)] hover:cursor-pointer">
                     关注
                   </span>
                 </Flex>
@@ -195,30 +195,30 @@ export default function () {
                       `/care/fan/${useDetail?.userPoint?.userId}?nickName=${useDetail?.profile?.nickname}`
                     )
                   }>
-                  <span className="text-[#262727] cursor-pointer text-[18px]">
+                  <span className="text-[var(--text-strong)] cursor-pointer text-[18px]">
                     {Utils.tranNumber(useDetail?.profile?.followeds, 2)}
                   </span>
-                  <span className="text-[#535353] hover:text-[#262626] hover:cursor-pointer">
+                  <span className="text-[var(--text-2)] hover:text-[var(--text-strong)] hover:cursor-pointer">
                     粉丝
                   </span>
                 </Flex>
               </Flex>
-              <Flex align="center" className="text-[14px] text-[#262626]">
+              <Flex align="center" className="text-[14px] text-[var(--text-strong)]">
                 <span>个人介绍：</span>
-                <span className="text-[#535353]">{useDetail?.profile?.signature || "--"}</span>
+                <span className="text-[var(--text-2)]">{useDetail?.profile?.signature || "--"}</span>
               </Flex>
             </Flex>
           </>
         )}
       </Flex>
-      <Flex flex={1} vertical gap={12} className=" bg-[#ffffff] rounded-[20px] p-[16px]">
+      <Flex flex={1} vertical gap={12} className=" bg-[var(--surface)] rounded-[20px] p-[16px]">
         <span>{isMySelf ? "我创建的歌单" : "歌单"}</span>
         <Spin spinning={playListLoading} description="Loading">
           {renderList(useCreatorSongList)}
         </Spin>
       </Flex>
 
-      <Flex flex={1} vertical gap={12} className=" bg-[#ffffff] rounded-[20px] p-[16px]">
+      <Flex flex={1} vertical gap={12} className=" bg-[var(--surface)] rounded-[20px] p-[16px]">
         <span>{isMySelf ? "我收藏的歌单" : "收藏"}</span>
         <Spin spinning={playListLoading} description="Loading">
           {renderList(useFavoriteSongList)}

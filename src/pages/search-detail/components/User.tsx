@@ -15,7 +15,7 @@ const User = (props: ComponentProps<IUserItem>) => {
 
   const renderIdentity = (item: IUserItem) => {
     if (item?.avatarDetail) {
-      return <span className="text-[#919191]">网易音乐人</span>
+      return <span className="text-[var(--text-sub)]">网易音乐人</span>
     }
     if (item.signature) {
       return <HighlightText content={item.signature} pattern={keywords!} />
@@ -42,9 +42,9 @@ const User = (props: ComponentProps<IUserItem>) => {
             gap={12}
             justify="space-between"
             className={classNames(
-              {"bg-[#F9F9F9]": index % 2 === 0},
+              {"bg-[var(--surface-2)]": index % 2 === 0},
               "h-[80px] px-[12px]",
-              "hover:bg-[#EEEFF0] hover:cursor-pointer"
+              "hover:bg-[var(--hover-bg)] hover:cursor-pointer"
             )}>
             <div className=" relative">
               <Image

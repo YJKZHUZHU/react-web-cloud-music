@@ -55,7 +55,7 @@ const Album = (props: Props) => {
     return (
       <Flex vertical gap={8} align="center" justify="center" style={{height: virtualListHeight}}>
         <img src={empty} width={100} />
-        <span className="w-[100px] text-center text-[#535454]">暂无收藏专辑</span>
+        <span className="w-[100px] text-center text-[var(--text-2)]">暂无收藏专辑</span>
       </Flex>
     )
 
@@ -78,9 +78,9 @@ const Album = (props: Props) => {
             gap={12}
             justify="space-between"
             className={classNames(
-              {"bg-[#F9F9F9]": index % 2 === 0},
+              {"bg-[var(--surface-2)]": index % 2 === 0},
               "h-[80px] px-[12px]",
-              "hover:bg-[#EEEFF0] hover:cursor-pointer"
+              "hover:bg-[var(--hover-bg)] hover:cursor-pointer"
             )}>
             <div
               style={{
@@ -102,7 +102,7 @@ const Album = (props: Props) => {
             <Flex align="center" gap={4} flex={1}>
               <span>{item.name}</span>
 
-              {alias && <span className="text-[#888888]">{`(${alias})`}</span>}
+              {alias && <span className="text-[var(--text-sub)]">{`(${alias})`}</span>}
             </Flex>
             <Artists className=" flex-1" data={item.artists} />
             <span>{item.size}首</span>

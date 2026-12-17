@@ -14,7 +14,7 @@ header,
   // padding: 0 36px 0 0;
 
   :global(.ant-select-selector) {
-    background-color: #f7f6fb !important;
+    background-color: var(--surface-2) !important;
     border: none !important;
     border-radius: 1000px;
   }

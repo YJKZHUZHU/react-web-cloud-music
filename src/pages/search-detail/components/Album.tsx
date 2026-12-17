@@ -31,9 +31,9 @@ const Album = (props: ComponentProps<AlbumItem>) => {
             gap={12}
             justify="space-between"
             className={classNames(
-              {"bg-[#F9F9F9]": index % 2 === 0},
+              {"bg-[var(--surface-2)]": index % 2 === 0},
               "h-[100px] px-[12px]",
-              "hover:bg-[#EEEFF0] hover:cursor-pointer"
+              "hover:bg-[var(--hover-bg)] hover:cursor-pointer"
             )}>
             <div
               style={{
@@ -57,7 +57,7 @@ const Album = (props: ComponentProps<AlbumItem>) => {
 
               {alias && (
                 <HighlightText
-                  className="text-[#888888]"
+                  className="text-[var(--text-sub)]"
                   content={`(${alias})`}
                   pattern={keywords!}
                 />

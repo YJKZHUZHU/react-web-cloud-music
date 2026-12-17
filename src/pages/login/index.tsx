@@ -260,7 +260,7 @@ const Login = () => {
   }, [loginType])
 
   return (
-    <div className="bg-[#ffffff] h-[100vh]">
+    <div className="bg-[var(--surface)] h-[100vh]">
       <div className=" absolute top-0 left-0 w-[100%] h-[100%] overflow-hidden z-1">
         <video
           className="w-[100%] h-[100%] object-cover"

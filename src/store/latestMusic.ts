@@ -189,7 +189,7 @@ type Props = {
 
 interface Actions {
   getSong: (type: MAP_CLASSIFICATION_TYPE_ENUM) => void
-  getAlbum: (data: IAlbumParams) => void
+  getAlbum: (data: IAlbumParams) => Promise<void>
   initAlbum: () => void
 }
 

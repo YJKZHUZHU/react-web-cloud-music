@@ -111,7 +111,7 @@ const Singer = () => {
   }, [list])
   return (
     <Spin spinning={loading} delay={500} description="Loading...">
-      <Flex flex={1} className=" bg-[#ffffff] rounded-[20px] p-[16px]" vertical gap={20}>
+      <Flex flex={1} className=" bg-[var(--surface)] rounded-[20px] p-[16px]" vertical gap={20}>
         <Flex vertical gap={12}>
           {MAP_SINGER_TAG.map((item) => {
             return (
@@ -164,11 +164,11 @@ const Singer = () => {
                         onClick={() =>
                           history.push(`/artists-detail?id=${item.id}&name=${item.name}`)
                         }
-                        className=" flex-1 line-clamp-1 text-[#262627] cursor-pointer hover:text-[#020204]">
+                        className=" flex-1 line-clamp-1 text-[var(--text-strong)] cursor-pointer hover:text-[var(--text-strong)]">
                         {item.name}
                       </span>
                       <UserOutlined
-                        style={{color: "#ED3634"}}
+                        style={{color: "var(--text-2)"}}
                         onClick={() => history.push(`/homepage/${item.id}`)}
                       />
                     </Flex>

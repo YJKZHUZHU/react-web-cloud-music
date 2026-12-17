@@ -1,6 +1,6 @@
 /** @format */
 
-import {useEffect, useRef, useState} from "react"
+import {useEffect, useMemo, useRef, useState} from "react"
 import {Spin, Empty, Flex} from "antd"
 import VirtualList from "rc-virtual-list"
 import {Image} from "@/components"
@@ -18,23 +18,31 @@ const Mv = (props: Props) => {
   const [loading, setLoading] = useState(false)
   const hasMoreRef = useRef(false)
   const pageRef = useRef({limit: 30, offset: 0})
+  // 并发守卫：同一帧内多个 scroll 事件可能连续通过 state 判断
+  const loadingRef = useRef(false)
 
   const getData = async () => {
+    if (loadingRef.current) return
+    loadingRef.current = true
+    setLoading(true)
     try {
-      setLoading(true)
       const res = await artistMv({id, ...pageRef.current})
       hasMoreRef.current = res.data.hasMore
-      setList([...list, ...(res.data?.mvs || [])])
-      setLoading(false)
+      setList((prev) => [...prev, ...(res.data?.mvs || [])])
     } catch (error) {
-      setLoading(false)
       console.log("error", error)
+    } finally {
+      loadingRef.current = false
+      setLoading(false)
     }
   }
 
   useEffect(() => {
     getData()
   }, [])
+
+  // 提前到条件 return 之前，避免 useMemo 被条件调用
+  const wrapList = useMemo(() => Utils.chunkArray(list, 5), [list])
 
   const onScroll = (e: React.UIEvent<HTMLElement, UIEvent>) => {
     // Refer to: https://developer.mozilla.org/en-US/docs/Web/API/Element/scrollHeight#problems_and_solutions
@@ -58,8 +66,6 @@ const Mv = (props: Props) => {
         description="暂无MV"></Empty>
     )
   }
-
-  const wrapList = Utils.chunkArray(list, 5)
 
   return (
     <Spin spinning={loading} description="Loading...">
@@ -102,7 +108,7 @@ const Mv = (props: Props) => {
                         <span> {Utils.tranNumber(item.playCount, 0)}</span>
                       </Flex>
                     </div>
-                    <span className=" w-[200px] line-clamp-1 text-[#282828] hover:text-[#010302]">
+                    <span className=" w-[200px] line-clamp-1 text-[var(--text-strong)] hover:text-[var(--text-strong)]">
                       {item.name}
                     </span>
                   </Flex>

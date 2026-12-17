@@ -108,7 +108,7 @@ em {
 // }
 
 ::-webkit-scrollbar-thumb {
-  background-color: #00a799;
+  background-color: var(--accent);
 }
 
 ::-webkit-scrollbar {

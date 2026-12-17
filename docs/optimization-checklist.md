@@ -255,7 +255,7 @@
 
   上游 API 若支持 CORS，改 `config.define` 注入域名直连，proxy 只兜底。
 
-### [ ] P1-20 死配置与死依赖
+### [x] P1-20 死配置与死依赖（配置第五批已清；死依赖第八批已移除）
 
 | 项 | 位置 | 状态 |
 |---|---|---|
@@ -348,7 +348,7 @@
 - `hash: true`（`.umirc.ts:52`）、`esbuildMinifyIIFE: true`（`:53`）、`codeSplitting: granularChunks`（`:67-69`）都是当前推荐配置；生产未开 devtool，无 sourcemap 泄露。
 - **`babel-plugin-transform-remove-console` 确实生效**（`.umirc.ts:13,19`），console 不会进 prod。
 - `@ant-design/icons` v5 具名 import（49 处）可正常 tree-shaking，不需要改深层路径；antd5 是 CSS-in-JS，`import: false` 无害。
-- 没有 moment（grep 命中的 `momentTopic`/`momentScore` 是网易"动态"业务的字段名，不是 moment.js）；lodash 走 lodash-es；`rc-virtual-list` 被约 26 个列表页真实使用；`@better-scroll/*` 子包用法正确。
+- moment：**第八批更正**——src 确无 moment 引用，但产物主包实测打进了 moment.js（umi 的 locale 插件在 `locale:{antd:true}` 且未配 `moment2dayjs` 时按 moment 解析，见 `@umijs/plugins/dist/locale.js:116`）；第八批已配 `moment2dayjs:{preset:"none"}` 移除，主包 gzip 254→235KB。原 grep 命中的 `momentTopic`/`momentScore` 是网易"动态"业务的字段名，不是 moment.js）；lodash 走 lodash-es；`rc-virtual-list` 被约 26 个列表页真实使用；`@better-scroll/*` 子包用法正确。
 - **zustand 细粒度订阅模式整体是对的**：`src/store/player.ts:917-990` 全是单字段 selector，`useActiveLyric` 返回原语，`useApp.ts:15` 已用 `useShallow`，`playlistDetail.ts:116-117` 返回稳定引用；未发现整包裸订阅。`player.ts` 里 `createJSONStorage(..., { reviver, replacer })` 序列化 lyric Map 在 zustand 4.5 是合法 API。
 - **不存在双播放器同时挂载**：react-player 全站仅 Footer 一个实例，video-react 仅两个详情页各一个、路由切换会卸载；视频列表行只渲染封面图不挂播放器（`src/pages/video/index.tsx:196-217`）。
 - 搜索建议已 debounce 500ms（`src/store/search.ts:176`）；多数列表用稳定业务 key；latestMusic 有请求去重缓存且 partialize 正确；top init 用 Promise.all；无「组件体内定义组件」问题；`useHover` 监听配对清理正确（可留意：用的是 mouseover/mouseout 冒泡，换 pointerenter 或纯 CSS 更省）；图片走 `?param=WxH` CDN 缩放（`src/help/img.ts`）且有 width/height，CLS 有保障；歌词滚动用 BScroll `scrollToElement` 按行触发、非高频 setState 驱动（`PlayerLayout.tsx:60-64`），设计合理。
@@ -551,11 +551,55 @@ pnpm remove better-scroll js-cookie @types/js-cookie react-loading-skeleton @ali
 
 按建议顺序，接下来是：
 
-1. **P1-7 剩余** —— ListTable / album 表套 VirtualList（结构性改动，需视觉验证表格布局与滚动容器）。
+1. **P1-7 剩余** —— album 表套 VirtualList（ListTable 已于第八批完成；album 表仍需视觉验证表格布局与滚动容器）。
 2. **P0-5 剩余** —— login store `partialize` 不持久化密码（⚠️ **需产品确认**，会让「记住密码」自动回填失效）。
 3. **P1-17 剩余** —— `rain.mp4` 8.3MB 转码（环境无 ffmpeg，命令已给）。
-4. **P1-20 剩余** —— 死依赖 `pnpm remove`（等你提交 `pnpm-lock.yaml` 后执行）。
+4. ~~**P1-20 剩余** —— 死依赖 `pnpm remove`~~ 第八批已完成（lockfile 已提交，第五批的顾虑消除）。
 5. **P1-21（若你后续加）/ P2 全部** —— 类型单一源 `src/types/music.ts`、请求层合并（`api/index.ts` 收敛进 `help/server.ts`）、`createFetchSlice` store 工厂、`Utils` 拆分、92 处 catch 统一错误处理、命名与仓库卫生。
+
+### 2026-12-17 第八批：播放热路径 + 订阅粒度 + 虚拟化收尾 + 死依赖清理
+
+**验证**：`npx tsc --noEmit -p tsconfig.json` 全量 0 错误；`npx max build` exit 0；改动文件已按仓库 prettier 配置格式化。
+
+**产物对比**（第七批后 → 本批后，同机实测）：
+
+| 指标 | 改前 | 改后 | 变化 |
+|---|---|---|---|
+| `umi.js` 原始 | 776 KB | 716 KB | −60 KB（moment 移除） |
+| `umi.js` gzip | 254 KB | 235 KB | −19 KB |
+| `umi.css` | 39.3 KB | 32 KB | −7 KB |
+| `empty.png` | 164 KB | 28 KB | 1024px→200px（显示 100px 的 2x） |
+| `home.png` | 148 KB | 24 KB | 1130px→240px（显示 120px 的 2x） |
+
+**运行时改动**（本批核心，按收益排序）：
+
+1. **切歌串行瀑布 → 并行 + url 即起播**（`store/player.ts` getSongInfo）：checkMusic 后 detail/url `Promise.all`，url 到手即 `isPlay:true`；歌词、相似推荐异步补，不阻塞起播与 loading。set 从约 10 次合并为 3 次。顺带修掉「入口去重守卫在序列号自增之后 → 双击同一首歌 loading 永久卡死」的隐患（P0-6 旧实现已存在）。
+2. **播放队列抽屉**（`layouts/PlayHistoryLayout.tsx`）：关闭时卸载行区域（原为 translate 移出屏幕、上千行 DOM/订阅常驻，每切歌全量 map 两遍）；打开走 rc-virtual-list；行抽 memo + 布尔 selector，切歌只重渲染新旧两行。
+3. **歌单歌曲表虚拟化**（`pages/playList/components/ListTable.tsx`，P1-7 剩余的结构性改动）：行高固定 38px，套 rc-virtual-list（写法对齐 search-detail/Single）；父页删除 playHistory/playRecord 订阅（改 `getState()`），items useMemo。
+4. **Like/PlayStatus 布尔 selector**（`components/Like.tsx`、`PlayStatus.tsx`、`store/playlistDetail.ts`）：点赞从全表 O(N×L) includes 降为 O(1) likeSet.has、只动翻转行；点赞改乐观更新 + 按 id 回滚 + likelist 校准序列号（防快速连续点赞时旧快照覆盖），删除「点赞后全量重拉整张歌单」。
+5. **歌单详情缓存恢复**（`store/playlistDetail.ts` getDetail）：被注释的缓存读取恢复 + 5min TTL + 同 id 在途去重（排行榜预取与页面进入不再重复拉数 MB JSON）。
+6. **歌词订阅下沉**（`layouts/Footer.tsx` ActiveLyricText、`PlayerLayout.tsx` LyricSection）：歌词每 2-5s 换行不再带动整条底栏/播放面板重渲染；音量拖拽本地接管、松手才写 store（原逐像素 setVolum）。
+7. **persist 浅比较跳过**（`help/storage.ts`）：持久化子集各字段引用未变（如仅播放进度在动）整次跳过 stringify+写盘；playHistory 落盘副本截断 500 条（内存队列不截断，保证播放完整）。
+8. **频道数据 TTL**（`store/{personalRecommendation,mv,top,songList}.ts`）：5min 内路由往返不重拉（时间戳不持久化，刷新页面仍重拉）；personalRecommendation 加账号切换防护（uid 变化强制重拉）；songList init 三串行改并行；mv TTL 按地区关联防切 tab 误命中。
+9. **chunkArray 约 10 处包 useMemo**；mv-all/latest-music/artists-detail 滚动加载补 loadingRef 同步守卫 + 函数式追加 + throttle(200)（对齐 search-detail 已修好的写法）。
+10. **图片压缩参数**：singer-list 百张原图→`?param=200y200`+lazy+补 key；收藏者头像、歌单广场模糊背景、搜索视频封面补压缩参数。
+11. **布局订阅**：Header 改布尔 selector + 去掉 useLocation + 子组件 memo；TagsView selectedTag 直接派生（修同父菜单切换高亮陈旧）；layouts effect 依赖改原始值；usePlayRecord 删 effect 镜像改 useMemo 派生。
+12. **QrLogin**：800 过期停轮询（原只有 803 停）；刷新按钮重走 getQrKey→CreateQr→CheckQr（refreshDeps 链）生成新码（原 run() 只重查旧 key 永远救不活）。
+13. **网络层**：useApp 启动 account/userDetail 并行；Comment 热评/新评并行 + 默认页 50→20；全局 timeout 100s→15s。
+14. **死依赖移除**（lockfile 已提交，第五批顾虑消除）：`better-scroll`、`js-cookie`、`@types/js-cookie`、`react-loading-skeleton`、`@alitajs/hd`、`postcss-plugin-px2rem`、`less-vars-to-js`、`compression-webpack-plugin`。
+15. **顺手清理**：删除 HEAD 里就存在的死导入 `api/songList.ts` 的 `cssExports`（SelectTag 组件从未被 git 跟踪、该导入全文件未使用，阻塞全量 tsc）；`.umirc.ts` 加 `moment2dayjs:{preset:"none"}`（antd6 已原生 dayjs，preset:"antd" 的 11 个 antd4 遗留插件无需注入，alias 与 locale resolveKey 切换两个核心收益保留）。
+
+**需人工视觉验证**（静态审查无法定论）：
+- ListTable 虚拟高度 `LIST_HEIGHT_OFFSET=366` 为估算（头部随标签/简介浮动）：列表底边与滚动容器是否齐平、有无双滚动条/底部空白；分别验证有/无标签、展开简介、矮视口。
+- 播放队列行高 40px、开合动画（关闭滑出的是空壳）、切歌高亮迁移、resize 自适应。
+- 歌词自动滚动到当前行（BScroll 依赖 `#_lyricScroll`，DOM 结构已保持）。
+- 音量松手生效、拖到 0 松手后静音图标翻转。
+
+**已知取舍**：
+- playHistory 落盘截断 500：刷新后队列恢复最近 500 首，当前会话内存队列完整。
+- 音量静音图标在松手时才翻转（原逐像素实时切），静音/恢复按钮行为不变。
+- TTL 5min：登出→登录走整页刷新天然安全；已登录 A 直接登录 B（SPA 跳转）已由 uid 防护强制重拉。
+- `importLocales` 选项当前 umi locale 插件不支持（schema 仅 default/useLocalStorage/baseNavigator/title/antd/baseSeparator），未加。
 
 
 

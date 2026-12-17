@@ -6,6 +6,9 @@ import {videoGroupList, videoCategoryList} from "@/api/video"
 import {mvAll, mvFirst, mvExclusiveRcmd, topMv} from "@/api/mv"
 import Utils from "@/help"
 
+// 会话内缓存 TTL：5 分钟内复用已拉取数据，避免路由往返全量重拉
+const MV_TTL = 5 * 60 * 1000
+
 type Artist = {
   id: number // 艺术家ID
   name: string // 艺术家名称
@@ -179,10 +182,10 @@ export interface ITopMvItem {
 }
 
 interface Actions {
-  getNewMvList: (area: string) => void
-  getHotMvList: () => void
-  getRcmdMvList: () => void
-  getTopMvList: (area: string) => void
+  getNewMvList: (area?: string, force?: boolean) => void
+  getHotMvList: (force?: boolean) => void
+  getRcmdMvList: (force?: boolean) => void
+  getTopMvList: (area: string, force?: boolean) => void
 }
 
 interface Props {
@@ -196,6 +199,16 @@ interface Props {
   hotMvLoading: boolean
   rcmdMvLoading: boolean
   topMvLoading: boolean
+  // 各列表最近成功拉取时间戳，用于会话内 TTL（不持久化）
+  lastFetchedAt: {
+    newMv: number
+    hotMv: number
+    rcmdMv: number
+    topMv: number
+  }
+  // 当前列表对应的地区：切换地区时不能误命中 TTL，避免展示旧地区数据
+  newMvArea: string
+  topMvArea: string
 }
 
 const initialState: Props = {
@@ -208,7 +221,10 @@ const initialState: Props = {
   loading: false,
   hotMvLoading: false,
   rcmdMvLoading: false,
-  topMvLoading: false
+  topMvLoading: false,
+  lastFetchedAt: {newMv: 0, hotMv: 0, rcmdMv: 0, topMv: 0},
+  newMvArea: "",
+  topMvArea: ""
 }
 
 export const useMv = create<Props & Actions>()(
@@ -216,41 +232,69 @@ export const useMv = create<Props & Actions>()(
     persist(
       (set, get) => ({
         ...initialState,
-        getNewMvList: async (area = "内地") => {
+        getNewMvList: async (area = "内地", force = false) => {
+          // TTL 命中且地区未切换：5 分钟内复用缓存，不闪 loading、不发请求
+          const ts = get().lastFetchedAt.newMv
+          if (!force && get().newMvArea === area && ts && Date.now() - ts < MV_TTL) return
           try {
             set({newMvLoading: true}, false, "Loading...")
 
             const res = await mvFirst({area, limit: 8})
 
-            set({newMvList: res.data, newMvLoading: false}, false, "更新最新MV")
+            set(
+              (state) => ({
+                newMvList: res.data,
+                newMvArea: area,
+                newMvLoading: false,
+                lastFetchedAt: {...state.lastFetchedAt, newMv: Date.now()}
+              }),
+              false,
+              "更新最新MV"
+            )
           } catch (error) {
             set({newMvLoading: false}, false, "Loading...")
             console.log("error", error)
           }
         },
 
-        getHotMvList: async () => {
+        getHotMvList: async (force = false) => {
+          // TTL 命中：5 分钟内复用缓存；保留「有旧数据不闪 loading」语义
+          const ts = get().lastFetchedAt.hotMv
+          if (!force && ts && Date.now() - ts < MV_TTL) return
           try {
             get().hotMvList.length === 0 && set({hotMvLoading: true}, false, "Loading...")
             const res = await mvAll({order: "最热", limit: 8, offset: 0})
-            set({hotMvList: res.data, hotMvLoading: false}, false, "更新最新MV")
+            set(
+              (state) => ({
+                hotMvList: res.data,
+                hotMvLoading: false,
+                lastFetchedAt: {...state.lastFetchedAt, hotMv: Date.now()}
+              }),
+              false,
+              "更新最新MV"
+            )
           } catch (error) {
             console.log("error", error)
             set({hotMvLoading: false}, false, "Loading...")
           }
         },
 
-        getTopMvList: async (area: string) => {
+        getTopMvList: async (area: string, force = false) => {
+          // TTL 命中且地区未切换：5 分钟内复用缓存
+          const ts = get().lastFetchedAt.topMv
+          if (!force && get().topMvArea === area && ts && Date.now() - ts < MV_TTL) return
           try {
             set({topMvLoading: true}, false, "Loading...")
             const res = await topMv({area, limit: 50, offset: 0})
 
             set(
-              {
+              (state) => ({
                 topMvList: res.data,
                 topMvUpdateTime: Utils.commentFormatTime(res.updateTime),
-                topMvLoading: false
-              },
+                topMvLoading: false,
+                topMvArea: area,
+                lastFetchedAt: {...state.lastFetchedAt, topMv: Date.now()}
+              }),
               false,
               "更新最新MV"
             )
@@ -260,13 +304,24 @@ export const useMv = create<Props & Actions>()(
           }
         },
 
-        getRcmdMvList: async () => {
+        getRcmdMvList: async (force = false) => {
+          // TTL 命中：5 分钟内复用缓存；保留「有旧数据不闪 loading」语义
+          const ts = get().lastFetchedAt.rcmdMv
+          if (!force && ts && Date.now() - ts < MV_TTL) return
           try {
             get().rcmdMvList.length === 0 && set({rcmdMvLoading: true}, false, "Loading...")
 
             const res = await mvExclusiveRcmd({limit: 8, offset: 0})
 
-            set({rcmdMvList: res.data, rcmdMvLoading: false}, false, "更新最新MV")
+            set(
+              (state) => ({
+                rcmdMvList: res.data,
+                rcmdMvLoading: false,
+                lastFetchedAt: {...state.lastFetchedAt, rcmdMv: Date.now()}
+              }),
+              false,
+              "更新最新MV"
+            )
           } catch (error) {
             set({rcmdMvLoading: false}, false, "Loading...")
             console.log("error", error)
