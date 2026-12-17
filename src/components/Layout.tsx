@@ -20,7 +20,7 @@ const Layout: FC<Props> = (props) => {
         style={{minHeight: virtualListHeight}}
         flex={1}
         vertical
-        className=" bg-[#ffffff] rounded-[20px] p-[16px]"
+        className=" bg-[var(--surface)] rounded-[20px] p-[16px]"
         {...rest}>
         {empty ? <Empty desc={desc} /> : <>{children}</>}
       </Flex>

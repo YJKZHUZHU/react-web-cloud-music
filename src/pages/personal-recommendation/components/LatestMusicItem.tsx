@@ -24,7 +24,7 @@ const LatestMusicItem = (props: Props) => {
       ref={hoverRef}
       gap={15}
       key={data.id}
-      className={classNames(" cursor-pointer py-[8px] pr-[8px] hover:bg-[#efefef] rounded-[8px]")}
+      className={classNames(" cursor-pointer py-[8px] pr-[8px] hover:bg-[var(--hover-bg)] rounded-[8px]")}
       onClick={() => getSongInfo(data.id)}>
       <span className=" pl-[16px]  self-center">{Utils.generateIndex(index)}</span>
       <div className="relative w-[64px] h-[64px]">

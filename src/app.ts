@@ -92,7 +92,8 @@ const errorHandler = (error: any) => {
 }
 
 export const request: RequestConfig = {
-  timeout: 100000, // 部分接口响应偏慢
+  // 挂起请求最长等待 15s：原先 100s 会让卡死的请求一直挂住，loading 永不关闭
+  timeout: 15000,
   errorConfig: {
     errorHandler
   },

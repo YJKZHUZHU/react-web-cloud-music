@@ -52,12 +52,12 @@ const List = (props: Props) => {
               </div>
               <span
                 onClick={() => history.push(`/mv-detail/${item.id}`)}
-                className=" line-clamp-1 cursor-pointer text-[#272728] text-[14px] hover:text-[#000000]">
+                className=" line-clamp-1 cursor-pointer text-[var(--text-strong)] text-[14px] hover:text-[var(--text-strong)]">
                 {item?.name}
               </span>
               <Artists
-                color="#B0B0B2"
-                hoverColor="#797A7A"
+                color="var(--text-mute)"
+                hoverColor="var(--text-sub)"
                 className="text-[14px]"
                 data={item?.artists}
               />

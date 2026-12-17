@@ -428,7 +428,7 @@ button,
 input,
 select,
 textarea {
-  color: #222;
+  color: var(--text-strong);
 }
 
 ::-moz-selection {
@@ -457,7 +457,7 @@ textarea {
 
 .chromeframe {
   margin: 0.2em 0;
-  background: #ccc;
-  color: #000;
+  background: var(--hover-bg);
+  color: var(--text-strong);
   padding: 0.2em 0;
 }

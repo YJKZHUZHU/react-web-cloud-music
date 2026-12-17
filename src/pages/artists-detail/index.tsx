@@ -130,7 +130,7 @@ const ArtistsDetail: FC = () => {
   ]
 
   return (
-    <Flex flex={1} vertical gap={12} className=" bg-[#ffffff] rounded-[20px] p-[16px]">
+    <Flex flex={1} vertical gap={12} className=" bg-[var(--surface)] rounded-[20px] p-[16px]">
       <Flex gap={24}>
         <Image
           className=" w-[200px] h-[200px] cursor-pointer rounded-[5px]"
@@ -143,12 +143,12 @@ const ArtistsDetail: FC = () => {
           {loading ? (
             <Skeleton.Input style={{height: 18}} size="small" active />
           ) : (
-            <span className="text-[18px] font-[600] text-[#262627]">{artistDetail?.name}</span>
+            <span className="text-[18px] font-[600] text-[var(--text-strong)]">{artistDetail?.name}</span>
           )}
           {loading ? (
             <Skeleton.Input style={{height: 16}} active />
           ) : (
-            <span className="text-[#545454]">{artistDetail?.alias?.join("；")}</span>
+            <span className="text-[var(--text-2)]">{artistDetail?.alias?.join("；")}</span>
           )}
 
           <Flex gap={12}>
@@ -168,9 +168,9 @@ const ArtistsDetail: FC = () => {
             </Button>
           </Flex>
           <Flex gap={8}>
-            <span className="text-[#363D62]">单曲数：{artistDetail?.musicSize || 0}</span>
-            <span className="text-[#363D62]">专辑数：{artistDetail?.albumSize || 0}</span>
-            <span className="text-[#363D62]">MV数：{artistDetail?.mvSize || 0}</span>
+            <span className="text-[var(--text-brand)]">单曲数：{artistDetail?.musicSize || 0}</span>
+            <span className="text-[var(--text-brand)]">专辑数：{artistDetail?.albumSize || 0}</span>
+            <span className="text-[var(--text-brand)]">MV数：{artistDetail?.mvSize || 0}</span>
           </Flex>
         </Flex>
       </Flex>

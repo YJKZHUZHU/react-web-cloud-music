@@ -58,7 +58,7 @@ const PlayListItem = (props: Props) => {
           />
         </Flex>
       </div>
-      <span className=" cursor-pointer text-[14px] line-clamp-2 text-[#333333] leading-[20px] hover:text-[#000000]">
+      <span className=" cursor-pointer text-[14px] line-clamp-2 text-[var(--text-strong)] leading-[20px] hover:text-[var(--text-strong)]">
         {data.name}
       </span>
     </Flex>

@@ -41,7 +41,7 @@
       display: flex;
 
       .link {
-        color: #0C73C2;
+        color: var(--accent);
         margin-right: 10px;
       }
     }
@@ -61,12 +61,12 @@
     }
 
     .item {
-      background-color: #EEEEEF;
+      background-color: var(--surface-2);
       padding-left: 12px;
       cursor: pointer;
 
       &:hover {
-        background-color: #EAEAEB;
+        background-color: var(--surface-2);
       }
     }
 

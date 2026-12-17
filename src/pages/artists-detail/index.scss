@@ -12,7 +12,7 @@
       margin-left: 20px;
       .nickName,
       .number {
-        color: #999999;
+        color: var(--text-sub);
       }
     }
     .img {
@@ -43,6 +43,6 @@
     font-weight: bold;
   }
   .nickName {
-    color: #666666;
+    color: var(--text-2);
   }
 }

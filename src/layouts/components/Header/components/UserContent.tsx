@@ -28,7 +28,7 @@ import {
   useSetIsSignIn
 } from "@/store/user"
 import {dailySignin} from "@/api/user"
-import {useState} from "react"
+import {memo, useState} from "react"
 
 const UserContent = () => {
   const [visible, {setFalse: setVisibleFalse, toggle: visibleToggle}] = useBoolean(false)
@@ -124,7 +124,7 @@ const UserContent = () => {
         <Flex vertical gap={0}>
           <Flex vertical>
             <Flex
-              className="px-[18px] h-[30px] cursor-pointer hover:bg-[#ecedee]"
+              className="px-[18px] h-[30px] cursor-pointer hover:bg-[var(--hover-bg)]"
               align="center"
               justify="space-between">
               <Flex gap={4}>
@@ -134,7 +134,7 @@ const UserContent = () => {
               <span>{followed ? "已订购" : "未订购"}</span>
             </Flex>
             <Flex
-              className="px-[18px] h-[30px] cursor-pointer hover:bg-[#ecedee]"
+              className="px-[18px] h-[30px] cursor-pointer hover:bg-[var(--hover-bg)]"
               align="center"
               justify="space-between">
               <Flex gap={4}>
@@ -144,7 +144,7 @@ const UserContent = () => {
               <span>LV.{level}</span>
             </Flex>
             <Flex
-              className="px-[18px] h-[30px] cursor-pointer hover:bg-[#ecedee]"
+              className="px-[18px] h-[30px] cursor-pointer hover:bg-[var(--hover-bg)]"
               align="center"
               justify="space-between">
               <Flex gap={4}>
@@ -156,7 +156,7 @@ const UserContent = () => {
           </Flex>
           <Divider style={{margin: "0"}} />
           <div
-            className="px-[18px] content-center h-[30px] cursor-pointer hover:bg-[#ecedee]"
+            className="px-[18px] content-center h-[30px] cursor-pointer hover:bg-[var(--hover-bg)]"
             onClick={runLogout}>
             退出登录
           </div>
@@ -199,4 +199,5 @@ const UserContent = () => {
   )
 }
 
-export default UserContent
+// memo：父级（Aside/Header）重渲染时，用户信息弹层跳过无谓重渲染
+export default memo(UserContent)

@@ -34,14 +34,14 @@ export default function () {
   }, [area])
 
   return (
-    <Flex flex={1} gap={12} vertical className=" bg-[#ffffff] rounded-[20px] p-[16px]">
+    <Flex flex={1} gap={12} vertical className=" bg-[var(--surface)] rounded-[20px] p-[16px]">
       <Flex gap={3} align="center">
         <span>MV排行榜</span>
-        <span className=" ml-[16px] text-[#878888] text-[14px]">最近更新：{topMvUpdateTime}</span>
+        <span className=" ml-[16px] text-[var(--text-sub)] text-[14px]">最近更新：{topMvUpdateTime}</span>
         <Tooltip
           placement="topLeft"
           title="选取云音乐中三个月内发布的热度最高的50支mv，每天更新，热度有由mv播放，收藏，分享数量综合计算">
-          <QuestionCircleOutlined className="text-[#878888] text-[14px] cursor-pointer" />
+          <QuestionCircleOutlined className="text-[var(--text-sub)] text-[14px] cursor-pointer" />
         </Tooltip>
         <Flex flex={1} justify="end">
           {MV_AREA.filter((item) => item.id !== "全部")?.map((item) => {
@@ -66,9 +66,9 @@ export default function () {
                 key={item.id}
                 className="w-[49%] cursor-pointer">
                 <Flex vertical gap={4} className=" self-center">
-                  <span className="text-[#878888] text-[20px] font-bold">{index + 1}</span>
+                  <span className="text-[var(--text-sub)] text-[20px] font-bold">{index + 1}</span>
                   {index + 1 === item.lastRank && (
-                    <span className="text-[#878888] text-[20px]">-</span>
+                    <span className="text-[var(--text-sub)] text-[20px]">-</span>
                   )}
                   {index + 1 < item?.lastRank && <img width={12} src={heatUp} alt="" />}
 
@@ -99,10 +99,10 @@ export default function () {
                   </Flex>
                 </div>
                 <Flex vertical gap={12} flex={1} className=" mt-[12px]">
-                  <span className=" line-clamp-1 cursor-pointer text-[#262727] hover:text-[#101010]">
+                  <span className=" line-clamp-1 cursor-pointer text-[var(--text-strong)] hover:text-[var(--text-strong)]">
                     {item?.mv?.title}
                   </span>
-                  <Artists max={2} color="#262727" hoverColor="#0B0B0B" data={item?.artists} />
+                  <Artists max={2} color="var(--text-strong)" hoverColor="var(--text-strong)" data={item?.artists} />
                 </Flex>
               </Flex>
             )

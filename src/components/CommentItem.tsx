@@ -30,7 +30,7 @@ const CommentItem: FC<Props> = (props) => {
         <Flex align="center" gap={4}>
           <span
             onClick={() => history.push(`/homepage/${data.user.userId}`)}
-            className="text-[#4CA0DD] text-[14px] leading-normal  cursor-pointer line-clamp-1">
+            className="text-[var(--accent)] text-[14px] leading-normal  cursor-pointer line-clamp-1">
             {data.user.nickname}
           </span>
           {data.user.vipRights?.associator?.iconUrl && (
@@ -38,20 +38,20 @@ const CommentItem: FC<Props> = (props) => {
           )}
         </Flex>
         <WithEmoji
-          className="text-[#363D62] leading-[20px] text-[14px] flex gap-[4px]"
+          className="text-[var(--text-brand)] leading-[20px] text-[14px] flex gap-[4px]"
           content={data.content}
         />
         {data.beReplied?.length !== 0 && (
           <Flex vertical gap={8}>
             {data.beReplied?.map((items) => (
-              <div className="bg-[#F2F2F2] p-[10px] rounded-[12px]" key={items.beRepliedCommentId}>
+              <div className="bg-[var(--surface-2)] p-[10px] rounded-[12px]" key={items.beRepliedCommentId}>
                 <i
                   onClick={() => history.push(`/homepage/${items.user.userId}`)}
-                  className="text-[#4CA0DD] pr-[4px] cursor-pointer">
+                  className="text-[var(--accent)] pr-[4px] cursor-pointer">
                   @{items.user.nickname}:
                 </i>
                 <WithEmoji
-                  className="text-[#363D62] leading-[20px] text-[14px] inline"
+                  className="text-[var(--text-brand)] leading-[20px] text-[14px] inline"
                   content={items.content}
                 />
               </div>
@@ -60,16 +60,16 @@ const CommentItem: FC<Props> = (props) => {
         )}
 
         <Flex align="center">
-          <span className="text-[#BABABD] leading-[22px] text-[14px]">
+          <span className="text-[var(--text-mute)] leading-[22px] text-[14px]">
             {Utils.commentFormatTime(data.time)}
           </span>
           <Flex flex={1} justify="flex-end" gap={24}>
             <Flex align="center" gap={4} className="cursor-pointer">
-              <LikeOutlined style={{color: "#7D829E"}} />
-              <span className="text-[#363D62]">{data.likedCount}</span>
+              <LikeOutlined style={{color: "var(--text-sub)"}} />
+              <span className="text-[var(--text-brand)]">{data.likedCount}</span>
             </Flex>
-            <ShareAltOutlined className="cursor-pointer" style={{color: "#7D829E"}} />
-            <CommentOutlined className="cursor-pointer" style={{color: "#7D829E"}} />
+            <ShareAltOutlined className="cursor-pointer" style={{color: "var(--text-sub)"}} />
+            <CommentOutlined className="cursor-pointer" style={{color: "var(--text-sub)"}} />
           </Flex>
         </Flex>
       </Flex>

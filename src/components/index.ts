@@ -46,6 +46,8 @@ export {default as Like} from "./Like"
 
 export {default as ThemeSettings} from "./ThemeSettings"
 
+export {default as ThemeIcon} from "./ThemeIcon"
+
 export {ThemeProvider} from "./ThemeProvider"
 
 interface IUser {

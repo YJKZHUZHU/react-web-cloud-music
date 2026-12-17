@@ -56,7 +56,7 @@ export default function () {
   return (
     <Layout gap={16} loading={loading} empty={data.length === 0 && !loading} desc="暂无收藏的歌手">
       <Flex align="center" gap={2}>
-        <span className="text-[#272728] font-bold">收藏的歌手</span>
+        <span className="text-[var(--text-strong)] font-bold">收藏的歌手</span>
         <span>（{singerCount}）</span>
       </Flex>
 
@@ -78,9 +78,9 @@ export default function () {
               gap={12}
               justify="space-between"
               className={classNames(
-                {"bg-[#F9F9F9]": index % 2 === 0},
+                {"bg-[var(--surface-2)]": index % 2 === 0},
                 "h-[80px] px-[12px]",
-                "hover:bg-[#EEEFF0] hover:cursor-pointer"
+                "hover:bg-[var(--hover-bg)] hover:cursor-pointer"
               )}>
               <div
                 style={{
@@ -102,10 +102,10 @@ export default function () {
               <Flex align="center" gap={4} flex={1}>
                 <span>{item.name}</span>
 
-                {alias && <span className="text-[#888888]">{`(${alias})`}</span>}
+                {alias && <span className="text-[var(--text-sub)]">{`(${alias})`}</span>}
               </Flex>
-              <span className="flex-1 text-[#888888]">专辑：{item.albumSize}</span>
-              <span className="flex-1 text-[#888888]">MV：{item.mvSize}</span>
+              <span className="flex-1 text-[var(--text-sub)]">专辑：{item.albumSize}</span>
+              <span className="flex-1 text-[var(--text-sub)]">MV：{item.mvSize}</span>
             </Flex>
           )
         }}

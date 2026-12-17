@@ -1,37 +1,26 @@
 /** @format */
 
 import {Button, Flex} from "antd"
-import {FC, useEffect, useState} from "react"
+import {FC, useMemo} from "react"
 import {useLocation, history} from "@umijs/max"
-import {ITagItem, MAP_TAGS_VIEWS, MenuKeyEnum, TAG_LIST} from "@/constants/layout"
+import {ITagItem, TAG_LIST} from "@/constants/layout"
 import classNames from "classnames"
 import {useActiveMenu} from "@/store/app"
 import {EditOutlined} from "@ant-design/icons"
 
 const TagsView: FC = () => {
   const location = useLocation()
-  const [tagsData, setTagsData] = useState<ITagItem[]>([])
   const activeMenu = useActiveMenu()
 
-  const [selectedTag, setSelectedTag] = useState<string>(location.pathname)
+  // selectedTag 直接由 pathname 派生，删掉 state+useEffect 镜像：
+  // 同父菜单内切换路由（activeMenu 不变）时高亮不再陈旧；点击跳转后 pathname 更新自然带上高亮
+  const selectedTag = location.pathname
+  const tagsData = useMemo(() => TAG_LIST.filter((item) => item.parentKey === activeMenu), [activeMenu])
 
   const handleChange = (tag: ITagItem) => {
     if (tag.key === selectedTag) return
-    setSelectedTag(tag.path)
     history.push(tag.path)
   }
-
-  useEffect(() => {
-    const result = TAG_LIST.filter((item) => item.parentKey === activeMenu)
-    setTagsData(result)
-    if (result.length !== 0) {
-      if (location.pathname === result.at(0)?.path) {
-        setSelectedTag(result.at(0)?.path!)
-      } else {
-        setSelectedTag(location.pathname)
-      }
-    }
-  }, [activeMenu])
 
   // if (tagsData.length === 0) return <></>
 
@@ -42,9 +31,9 @@ const TagsView: FC = () => {
         return (
           <div
             className={classNames(
-              "cursor-pointer hover:text-[#000001] hover:font-bold",
+              "cursor-pointer hover:text-[var(--text-strong)] hover:font-bold",
 
-              selected ? "text-[#000001] font-bold" : "text-[#515151] "
+              selected ? "text-[var(--text-strong)] font-bold" : "text-[var(--text-2)] "
             )}
             onClick={() => handleChange(item)}
             key={item.path}>

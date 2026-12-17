@@ -122,10 +122,10 @@ const Video = () => {
     )
   }, [activeTag?.id, tagList])
 
-  const wrapList = Utils.chunkArray(list, 3)
+  const wrapList = useMemo(() => Utils.chunkArray(list, 3), [list])
 
   return (
-    <Flex flex={1} vertical gap={20} className=" bg-[#ffffff] rounded-[20px] p-[16px]">
+    <Flex flex={1} vertical gap={20} className=" bg-[var(--surface)] rounded-[20px] p-[16px]">
       <Flex gap={12} justify="space-between">
         <Popover
           getPopupContainer={(node) => node}
@@ -215,10 +215,10 @@ const Video = () => {
                             <span> {Utils.tranNumber(item?.data?.playTime, 0)}</span>
                           </Flex>
                         </div>
-                        <span className=" flex-1 text-[14px] line-clamp-1 text-[#272728] hover:text-[#010302]">
+                        <span className=" flex-1 text-[14px] line-clamp-1 text-[var(--text-strong)] hover:text-[var(--text-strong)]">
                           {item?.data?.title}
                         </span>
-                        <Flex align="center" gap={4} className="text-[#B2B1B3] text-[12px]">
+                        <Flex align="center" gap={4} className="text-[var(--text-mute)] text-[12px]">
                           <span>by</span>
                           <Artists
                             max={2}

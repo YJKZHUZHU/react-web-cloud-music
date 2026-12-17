@@ -14,7 +14,7 @@ export type HighlightTextProps = {
 };
 
 const DEFAULT_STYLE: CSSProperties = {
-  color: '#00A799',
+  color: 'var(--accent)',
   fontWeight: 'bold',
   display: 'inline-block',
   margin: '0 2px'

@@ -42,6 +42,19 @@ export function createThrottledJSONStorage<S>(
 
   let timer: ReturnType<typeof setTimeout> | null = null
   let pending: {name: string; value: StorageValue<S>} | null = null
+  // 上一次调度的持久化子集。播放进度这类高频 set 只改 partialize 之外的字段，
+  // 子集内各字段引用都没变 —— 浅比较命中即可整次跳过 stringify + 写盘，
+  // 否则节流窗口到期仍会把不变的 playHistory/lyric 全量序列化一遍。
+  let lastState: S | null = null
+
+  const isSameState = (prev: S, next: S): boolean => {
+    if (prev === next) return true
+    const a = prev as Record<string, unknown>
+    const b = next as Record<string, unknown>
+    const keys = Object.keys(a)
+    if (keys.length !== Object.keys(b).length) return false
+    return keys.every((key) => Object.is(a[key], b[key]))
+  }
 
   const flush = () => {
     if (timer !== null) {
@@ -56,6 +69,9 @@ export function createThrottledJSONStorage<S>(
   }
 
   const schedule = (name: string, value: StorageValue<S>) => {
+    // 持久化子集没变（例如只有播放进度在动）→ 不调度序列化与写盘
+    if (lastState !== null && isSameState(lastState, value.state)) return
+    lastState = value.state
     pending = {name, value}
     if (timer !== null) return
     timer = setTimeout(() => {
@@ -78,6 +94,7 @@ export function createThrottledJSONStorage<S>(
     setItem: (name, value) => schedule(name, value),
     removeItem: (name) => {
       pending = null
+      lastState = null
       if (timer !== null) {
         clearTimeout(timer)
         timer = null

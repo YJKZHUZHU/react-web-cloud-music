@@ -175,7 +175,7 @@ const MvDetail: FC = () => {
   const renderDesc = () => {
     if (detail?.desc && showDesc) {
       return (
-        <div className="text-[#262626] text-[14px] leading-[18px] line-clamp-4 w-[620px]">
+        <div className="text-[var(--text-strong)] text-[14px] leading-[18px] line-clamp-4 w-[620px]">
           {detail?.desc}
         </div>
       )
@@ -227,9 +227,9 @@ const MvDetail: FC = () => {
               className={classNames(
                 "px-[12px] rounded-[5px] py-[8px]",
                 {
-                  "bg-[#F9F9F9]": index % 2 === 0
+                  "bg-[var(--surface-2)]": index % 2 === 0
                 },
-                "hover:bg-[#EEEFF0] hover:cursor-pointer"
+                "hover:bg-[var(--hover-bg)] hover:cursor-pointer"
               )}>
               <div className={classNames("relative w-[100px] h-[60px]")}>
                 <Image
@@ -262,9 +262,9 @@ const MvDetail: FC = () => {
   }
 
   return (
-    <Flex flex={1} vertical gap={12} className=" bg-[#ffffff] rounded-[20px] p-[16px]">
+    <Flex flex={1} vertical gap={12} className=" bg-[var(--surface)] rounded-[20px] p-[16px]">
       <Flex
-        className=" w-max cursor-pointer text-[#262626]"
+        className=" w-max cursor-pointer text-[var(--text-strong)]"
         align="center"
         gap={4}
         onClick={() => history.back()}>
@@ -317,18 +317,18 @@ const MvDetail: FC = () => {
                   multiple={2}
                   className="w-[50px] h-[50px] rounded-[50%]"
                 />
-                <Artists type="user" color="#575757" hoverColor="#2C2D2D" data={detail?.artists!} />
+                <Artists type="user" color="var(--text-2)" hoverColor="var(--text-strong)" data={detail?.artists!} />
               </Flex>
             )}
             {loading ? (
               <Skeleton active paragraph={{rows: 3}}></Skeleton>
             ) : (
               <>
-                <Flex gap={12} align="center" className="text-[#262626]">
-                  <span className="text-[#262626] text-[20px] font-bold">{detail?.name}</span>
+                <Flex gap={12} align="center" className="text-[var(--text-strong)]">
+                  <span className="text-[var(--text-strong)] text-[20px] font-bold">{detail?.name}</span>
                   {renderIcon()}
                 </Flex>
-                <Flex align="center" gap={24} className="text-[#B0B2B2] text-[14px]">
+                <Flex align="center" gap={24} className="text-[var(--text-mute)] text-[14px]">
                   <span>发布：{detail?.publishTime}</span>
                   <span>播放：{Utils.tranNumber(detail?.playCount, 2)}</span>
                 </Flex>
@@ -360,7 +360,7 @@ const MvDetail: FC = () => {
         </Flex>
 
         <Flex flex={1} vertical gap={12}>
-          <span className="text-[#262626]">相似视频</span>
+          <span className="text-[var(--text-strong)]">相似视频</span>
           {renderMvList()}
         </Flex>
       </Flex>

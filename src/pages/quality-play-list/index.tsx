@@ -132,12 +132,12 @@ const QualityPlayList = () => {
     })
   }, [id])
 
-  const wrapList = Utils.chunkArray(list, 3)
+  const wrapList = useMemo(() => Utils.chunkArray(list, 3), [list])
 
   console.log("virtualHeight", virtualHeight)
 
   return (
-    <Flex vertical gap={20} className=" bg-[#ffffff] rounded-[20px] p-[16px]">
+    <Flex vertical gap={20} className=" bg-[var(--surface)] rounded-[20px] p-[16px]">
       <Flex align="center" justify="space-between">
         <span>精品歌单</span>
         <Popover
@@ -194,11 +194,11 @@ const QualityPlayList = () => {
                     <Flex justify="center" vertical gap={18} className="w-[200px]">
                       <span
                         onClick={() => history.push(`/playList/${item.id}`)}
-                        className="line-clamp-1 text-[#262627] cursor-pointer">
+                        className="line-clamp-1 text-[var(--text-strong)] cursor-pointer">
                         {item.name}
                       </span>
                       <Flex
-                        className="text-[#878788] text-[14px] w-[max-content] cursor-pointer hover:text-[#262627]"
+                        className="text-[var(--text-sub)] text-[14px] w-[max-content] cursor-pointer hover:text-[var(--text-strong)]"
                         align="center"
                         onClick={() => history.push(`/homepage/${item.creator.userId}`)}
                         gap={4}>
@@ -212,7 +212,7 @@ const QualityPlayList = () => {
                       </Flex>
                       <Flex align="center" gap={4}>
                         <Tag>{item.tag}</Tag>
-                        <span className="flex-1 line-clamp-1 text-[#B2B2B2] text-[14px]">
+                        <span className="flex-1 line-clamp-1 text-[var(--text-mute)] text-[14px]">
                           {item.description}
                         </span>
                       </Flex>

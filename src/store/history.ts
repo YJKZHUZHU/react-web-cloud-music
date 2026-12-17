@@ -34,6 +34,10 @@ export const useHistoryStore = create<Props & Actions>()(
 export const HISTORY_LIMIT = 50
 
 export const pushHistory = (list: Location[], next: Location): Location[] => {
+  // 同 pathname 快速路径：末位已是当前路径时直接返回原数组，保持引用稳定，
+  // 重复路由事件不再让订阅 historyList 的组件无谓重渲染（去重本就按 pathname，
+  // 保留旧 Location 对象与既有语义一致）
+  if (list.at(-1)?.pathname === next.pathname) return list
   const deduped = list.filter((item) => item.pathname !== next.pathname)
   return [...deduped, next].slice(-HISTORY_LIMIT)
 }

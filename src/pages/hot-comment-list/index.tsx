@@ -89,8 +89,8 @@ const PagehotCommentList = () => {
   }, [id, type])
 
   return (
-    <Flex vertical gap={12} className=" bg-[#ffffff] rounded-[20px] p-[16px]" flex={1}>
-      <span className="text-[#0f0f11] text-[16px] font-[600]">精彩评论</span>
+    <Flex vertical gap={12} className=" bg-[var(--surface)] rounded-[20px] p-[16px]" flex={1}>
+      <span className="text-[var(--text-strong)] text-[16px] font-[600]">精彩评论</span>
       {list?.length === 0 && !loading ? (
         <Empty
           imageStyle={{display: "flex", justifyContent: "center", paddingRight: 27}}

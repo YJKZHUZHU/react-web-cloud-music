@@ -36,7 +36,7 @@ const Top = (props: Props) => {
         onClick={onTop}
         align="center"
         gap={12}
-        className="text-[#262626] font-bold hover:cursor-pointer hover:text-[#010102]">
+        className="text-[var(--text-strong)] font-bold hover:cursor-pointer hover:text-[var(--text-strong)]">
         <span>{title}</span>
         <RightOutlined />
       </Flex>

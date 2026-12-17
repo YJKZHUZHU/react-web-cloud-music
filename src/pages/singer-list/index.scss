@@ -12,9 +12,9 @@ $rankColor: #919192;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      @include zebra-lists(#333333, #ffffff, #333333, #fafafa);
+      @include zebra-lists(var(--text-strong), var(--surface), var(--text-strong), var(--surface-2));
       &:hover {
-        background-color: #f2f2f3;
+        background-color: var(--surface-2);
       }
       .left {
         .rank {
@@ -34,7 +34,7 @@ $rankColor: #919192;
         .name {
           cursor: pointer;
           &:hover {
-            color: #000000;
+            color: var(--text-strong);
           }
         }
 
@@ -55,11 +55,11 @@ $rankColor: #919192;
     align-items: center;
     cursor: pointer;
     display: flex;
-    border: 1px solid #fafafa;
-    background-color: #fafafa;
+    border: 1px solid var(--border-weak);
+    background-color: var(--surface-2);
     border-radius: 5px;
     &:hover {
-      background-color: #f0f0f0;
+      background-color: var(--surface-2);
     }
     .topNumber {
       position: absolute;

@@ -13,7 +13,7 @@ import {
 import {useLocation} from "@umijs/max"
 import classnames from "classnames"
 import {usePlayRecord} from "@/hooks"
-import {Artists, Image, Like} from "@/components"
+import {Artists, Image, Like, ThemeIcon} from "@/components"
 import Utils from "@/help"
 import ReactPlayer from "react-player"
 import playList from "@/assets/footer/play-list.png"
@@ -109,6 +109,48 @@ const ProgressBar = memo(({playRef, disabled, max}: ProgressBarProps) => {
 })
 ProgressBar.displayName = "ProgressBar"
 
+/**
+ * 当前歌词行。
+ * useActiveLyric 每 2-5s 换一行，收进本组件内部订阅后，换行只重渲染这一个 <span>，
+ * 不再带动整条 Footer（ReactPlayer/Slider/Tooltip）重渲染。
+ * 仅在 showCurrentLyric 为 true 时挂载，隐藏时连订阅都不存在。
+ */
+const ActiveLyricText = memo(() => {
+  const activeLyric = useActiveLyric()
+  return (
+    <span className=" flex-1 self-center text-[var(--text-strong)] line-clamp-1">
+      {activeLyric}
+    </span>
+  )
+})
+ActiveLyricText.displayName = "ActiveLyricText"
+
+/**
+ * 音量条。与 ProgressBar 同款：拖动期用本地 dragValue 接管显示值，
+ * 松手（onChangeComplete）才写 store——原先 onChange 逐像素 setVolum，
+ * 每个像素都带动整条 Footer 重渲染并触发一次节流落盘。
+ */
+const VolumeSlider = memo(() => {
+  const volum = useVolum()
+  const setVolum = useSetVolum()
+  const [dragValue, setDragValue] = useState<number | null>(null)
+
+  return (
+    <Slider
+      tooltip={{open: false}}
+      className="!h-[100px]"
+      vertical
+      value={dragValue ?? volum}
+      onChange={(value) => setDragValue(value)}
+      onChangeComplete={(value) => {
+        setVolum(value)
+        setDragValue(null)
+      }}
+    />
+  )
+})
+VolumeSlider.displayName = "VolumeSlider"
+
 const Footer = memo((props: Props) => {
   const {className} = props
   const location = useLocation()
@@ -137,7 +179,6 @@ const Footer = memo((props: Props) => {
   const prevVolum = useRef(0)
   const showCurrentLyric = useShowCurrentLyric()
   const setShowCurrentLyric = useSetShowCurrentLyric()
-  const activeLyric = useActiveLyric()
 
   const modeTip = useMemo(() => {
     return MAP_PALYER_MODE_TIP.get(playerMode)!
@@ -147,9 +188,6 @@ const Footer = memo((props: Props) => {
     return showPlayRecord ? playListActive : playList
   }, [showPlayRecord])
 
-  const onVolume = (value: number) => {
-    setVolum(value)
-  }
   const onMute = () => {
     if (!isSoundOff) {
       prevVolum.current = volum
@@ -203,7 +241,7 @@ const Footer = memo((props: Props) => {
         } else if (type === PLAY_TYPE_ENUM.next) {
           newSongId = index === list.length - 1 ? list[0]["id"] : list[index + 1]["id"]
         }
-        getSongInfo(Number(newSongId))
+        // 统一走分支外那一次 getSongInfo：原先这里重复调用，同 id 连发两条请求链
       } else if (+playerMode === PlayerModeEnum.random) {
         // 随机播放
         newSongId = list[index]["id"]
@@ -223,7 +261,8 @@ const Footer = memo((props: Props) => {
           )}
           onClick={() => {
             setShowPlayer(!showPlayer)
-          }}>
+          }}
+        >
           <div
             className={classnames(
               style.mask,
@@ -242,7 +281,7 @@ const Footer = memo((props: Props) => {
         </div>
         <div className="flex flex-col flex-1 gap-[15px] justify-center">
           <Flex align="center" gap={5}>
-            <span className="text-[#333333] line-clamp-1">{songObj.name}</span>
+            <span className="text-[var(--text-strong)] line-clamp-1">{songObj.name}</span>
             <i className="text-[12px]">-</i>
             <Artists max={2} data={songObj.singerArr!} className=" text-[12px]" />
           </Flex>
@@ -279,35 +318,31 @@ const Footer = memo((props: Props) => {
               onClick={() => onPlay(PLAY_TYPE_ENUM.next)}
             />
           </div>
-          <ProgressBar
-            playRef={playRef}
-            disabled={!songUrl}
-            max={songObj?.songTime}
-          />
+          <ProgressBar playRef={playRef} disabled={!songUrl} max={songObj?.songTime} />
         </div>
-        {showCurrentLyric && (
-          <span className=" flex-1 self-center text-[#000101] line-clamp-1">{activeLyric}</span>
-        )}
+        {showCurrentLyric && <ActiveLyricText />}
 
         <div className="flex-1 flex items-center gap-[16px] justify-end">
           <Tooltip
-            styles={{container: {color: "#000000"}}}
-            color="#ffffff"
+            styles={{container: {color: "var(--text-strong)"}}}
+            color="var(--surface)"
             placement="top"
             title={modeTip}
-            arrow={false}>
-            <img
+            arrow={false}
+          >
+            <ThemeIcon
               onClick={() => setPlayerMode(MAP_PALYER_MODE_NEXT.get(playerMode)!)}
-              className="w-[20px]"
+              className="w-[20px] h-[20px] cursor-pointer"
               alt={modeTip}
-              src={MAP_PALYER_MODE.get(playerMode)}
+              src={MAP_PALYER_MODE.get(playerMode)!}
             />
           </Tooltip>
 
           <Tooltip title={playRecordTip} open={!!playRecordTip}>
-            <img
+            <ThemeIcon
               onClick={() => setShowPlayRecord(!showPlayRecord)}
-              className="w-[20px]"
+              className="w-[20px] h-[20px] cursor-pointer"
+              color={showPlayRecord ? "var(--accent)" : "var(--text-2)"}
               alt="当前播放"
               src={playListIcon}
             />
@@ -315,33 +350,27 @@ const Footer = memo((props: Props) => {
           <span
             onClick={() => setShowCurrentLyric(!showCurrentLyric)}
             className={classnames(
-              showCurrentLyric ? "text-[#C52727]" : "text-[#3B3B3B]",
+              showCurrentLyric ? "text-[#C52727]" : "text-[var(--text-strong)]",
               "cursor-pointer"
-            )}>
+            )}
+          >
             词
           </span>
           <Tooltip
             styles={{
               container: {
-                color: "#000000",
+                color: "var(--text-strong)",
                 paddingLeft: 0,
                 paddingRight: 0
               }
             }}
-            color="#ffffff"
+            color="var(--surface)"
             placement="top"
-            title={
-              <Slider
-                tooltip={{open: false}}
-                className="!h-[100px]"
-                vertical
-                onChange={onVolume}
-                value={volum}
-              />
-            }>
-            <img
+            title={<VolumeSlider />}
+          >
+            <ThemeIcon
               onClick={onMute}
-              className="w-[20px]"
+              className="w-[20px] h-[20px] cursor-pointer"
               alt="音量"
               src={isSoundOff ? soundOffIcon : volumIcon}
             />

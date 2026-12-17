@@ -29,9 +29,9 @@ const SongList = (props: ComponentProps<MusicPlaylist>) => {
             gap={12}
             justify="space-between"
             className={classNames(
-              {"bg-[#F9F9F9]": index % 2 === 0},
+              {"bg-[var(--surface-2)]": index % 2 === 0},
               "h-[100px] px-[12px]",
-              "hover:bg-[#EEEFF0] hover:cursor-pointer"
+              "hover:bg-[var(--hover-bg)] hover:cursor-pointer"
             )}>
             <Image
               src={item.coverImgUrl}
@@ -48,9 +48,9 @@ const SongList = (props: ComponentProps<MusicPlaylist>) => {
               pattern={keywords!}
             />
 
-            <span className="text-[#B0B2B2] mr-[24px]">{item.trackCount}首</span>
+            <span className="text-[var(--text-mute)] mr-[24px]">{item.trackCount}首</span>
 
-            <Flex align="center" className="text-[#B0B2B2] mr-[12px] w-[150px]" gap={4}>
+            <Flex align="center" className="text-[var(--text-mute)] mr-[12px] w-[150px]" gap={4}>
               <span>by</span>
               <span className=" line-clamp-1">{item?.creator?.nickname}</span>
             </Flex>

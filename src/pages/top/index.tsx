@@ -27,8 +27,8 @@ export default () => {
 
   return (
     <div className={classNames(styles.topContainer, "flex flex-col gap-[40px]")}>
-      <Flex vertical gap={20} className={classNames("bg-[#ffffff] rounded-[20px] p-[16px]")}>
-        <div className="text-[32px] font-[600]  text-[#363D62]">全球榜</div>
+      <Flex vertical gap={20} className={classNames("bg-[var(--surface)] rounded-[20px] p-[16px]")}>
+        <div className="text-[32px] font-[600]  text-[var(--text-brand)]">全球榜</div>
         <Flex vertical gap={20} justify="space-between">
           {officialList.map((item) => {
             return (
@@ -50,34 +50,34 @@ export default () => {
                           onDoubleClick={() => getSongInfo(d.id)}
                           key={d.id}
                           className={classNames(
-                            "h-[35px] flex items-center gap-[8px] hover:bg-[#F1F1F2]",
+                            "h-[35px] flex items-center gap-[8px] hover:bg-[var(--hover-bg)]",
                             {
-                              "bg-[#F9F9F9]": index % 2 === 0
+                              "bg-[var(--surface-2)]": index % 2 === 0
                             }
                           )}>
                           <span
                             className={classNames(
                               {
                                 "text-[#E00000]": index <= 2,
-                                "text-[#BABABD]": index > 2
+                                "text-[var(--text-mute)]": index > 2
                               },
                               "pr-[8px]",
                               "pl-[4px]"
                             )}>
                             {index + 1}
                           </span>
-                          <span className="text-[#363D62] w-[300px] line-clamp-1">
+                          <span className="text-[var(--text-brand)] w-[300px] line-clamp-1">
                             {d.name}
-                            <i className="text-[#BABABD]">
+                            <i className="text-[var(--text-mute)]">
                               {d.alia.join() && `(${d.alia.join()})`}
                             </i>
                           </span>
-                          <span className="text-[#BABABD] w-[250px] line-clamp-1">
+                          <span className="text-[var(--text-mute)] w-[250px] line-clamp-1">
                             专辑-{d.al.name}
                           </span>
                           <People
                             data={d.ar.slice(0, 3)}
-                            className="flex-1 justify-end text-[#BABABD] line-clamp-1 pr-[4px]"
+                            className="flex-1 justify-end text-[var(--text-mute)] line-clamp-1 pr-[4px]"
                           />
                         </div>
                       )
@@ -86,7 +86,7 @@ export default () => {
 
                   <div
                     onClick={() => history.push(`/playList/${item.id}?listId=${item.id}`)}
-                    className="inline-flex items-center cursor-pointer text-[#BABABD] hover:text-[#363D62]">
+                    className="inline-flex items-center cursor-pointer text-[var(--text-mute)] hover:text-[var(--text-brand)]">
                     <span>查看全部</span>
                     <RightOutlined />
                   </div>
@@ -113,7 +113,7 @@ export default () => {
                     </span>
                   </div>
                 </div>
-                <span className="text-[#363D62] text-[18px]">{item.name}</span>
+                <span className="text-[var(--text-brand)] text-[18px]">{item.name}</span>
               </Col>
             )
           })}

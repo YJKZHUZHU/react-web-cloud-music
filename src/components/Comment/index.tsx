@@ -31,16 +31,16 @@ const Comment: FC<Props> = (props) => {
   const [total, setTotal] = useState(0)
   const [loading, setLoadiing] = useState(false)
   const [current, setCurrent] = useState(1)
-  const [pageSize, setPageSize] = useState(50)
-  const pageRef = useRef({pageNo: 1, pageSize: 50})
+  const [pageSize, setPageSize] = useState(20)
+  const pageRef = useRef({pageNo: 1, pageSize: 20})
   const cursor = useRef("")
   const [hasMoreHot, setHasMoreHot] = useState(false)
 
   const getData = async () => {
     try {
       setLoadiing(true)
-      await getHotComment()
-      await getNewComment()
+      // getHotComment 与 getNewComment 相互独立，并行请求减少等待
+      await Promise.all([getHotComment(), getNewComment()])
       setLoadiing(false)
     } catch (error) {
       setLoadiing(false)
@@ -106,7 +106,7 @@ const Comment: FC<Props> = (props) => {
       <Spin className={className} spinning={loading} description="Loading..." delay={500}>
         {hotComment.length !== 0 && (
           <Flex vertical gap={20}>
-            <span className="text-[#262727] text-[16px] font-[600]">精彩评论</span>
+            <span className="text-[var(--text-strong)] text-[16px] font-[600]">精彩评论</span>
             <Flex vertical>
               {hotComment.map((item, index) => (
                 <CommentItem key={item.commentId} data={item} />
@@ -119,8 +119,8 @@ const Comment: FC<Props> = (props) => {
                   align="center"
                   className="cursor-pointer"
                   gap={4}>
-                  <span className="text-[#363D62]">更多精彩评论</span>
-                  <RightOutlined className="text-[#363D62]" />
+                  <span className="text-[var(--text-brand)]">更多精彩评论</span>
+                  <RightOutlined className="text-[var(--text-brand)]" />
                 </Flex>
               </Flex>
             )}
@@ -128,7 +128,7 @@ const Comment: FC<Props> = (props) => {
         )}
         {newCommment.length !== 0 && (
           <Flex vertical gap={20}>
-            <span className="text-[#262727] text-[16px] font-[600]">最新评论({total})</span>
+            <span className="text-[var(--text-strong)] text-[16px] font-[600]">最新评论({total})</span>
             <Flex vertical gap={12}>
               {newCommment.map((item, index) => (
                 <CommentItem key={item.commentId} data={item} />
@@ -142,7 +142,7 @@ const Comment: FC<Props> = (props) => {
               total={total}
               current={current}
               pageSize={pageSize}
-              defaultPageSize={50}
+              defaultPageSize={20}
               hideOnSinglePage
               pageSizeOptions={[10, 20, 30, 40, 50, 60, 100]}
               showSizeChanger

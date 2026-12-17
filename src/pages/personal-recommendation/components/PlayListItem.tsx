@@ -70,7 +70,7 @@ const PlayListItem = (props: Props) => {
         <PlayVideoIcon className={classNames(isHovering ? "opacity-1" : "opacity-0")} />
       </div>
 
-      <span className="text-[#7D829E] px-[8px] line-clamp-2  text-[14px] leading-[16px] h-[32px]">
+      <span className="text-[var(--text-sub)] px-[8px] line-clamp-2  text-[14px] leading-[16px] h-[32px]">
         {data.name}
       </span>
     </Flex>

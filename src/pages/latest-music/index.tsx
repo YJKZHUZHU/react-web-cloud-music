@@ -25,13 +25,15 @@ import {
   useAlbum,
   Song,
   useInitAlbum,
-  usePrevAlbum
+  usePrevAlbum,
+  useLatestMusic
 } from "@/store/latestMusic"
 import Utils from "@/help"
 import {PlaySquareOutlined} from "@ant-design/icons"
 import {useGetSongInfo, useSongId} from "@/store/player"
 import dayjs from "dayjs"
 import {useVirtualListHeight} from "@/hooks"
+import {throttle} from "lodash-es"
 
 const {CheckableTag} = Tag
 
@@ -61,6 +63,13 @@ const LatestMusic = () => {
   const showWeekData = useRef(true)
 
   const prevAlbum = usePrevAlbum()
+
+  // 并发守卫与是否还有更多：loading 是 state，同一帧内多个 scroll 事件可能连续通过
+  const loadingRef = useRef(false)
+  const hasMoreRef = useRef(true)
+
+  // 专辑列表分块缓存，避免每次渲染重建数组导致 VirtualList 高度缓存失效
+  const wrapAlbum = useMemo(() => Utils.chunkArray<IAlbumItem>(album, 6), [album])
 
   const tags = useMemo(() => {
     return [
@@ -104,6 +113,7 @@ const LatestMusic = () => {
         getSong(MAP_NEW_SONG_AREA.get(area)!)
       } else if (category === MAP_CLASSIFICATION_TYPE_ENUM.newDisk) {
         initAlbum()
+        hasMoreRef.current = true
         timeRef.current.year = Number(dayjs().format("YYYY"))
         timeRef.current.month = Number(dayjs().format("M"))
         await getAlbum({
@@ -141,8 +151,8 @@ const LatestMusic = () => {
               gap={12}
               onClick={() => getSongInfo(item.id)}
               className={classNames(" h-[80px] px-[12px] cursor-pointer", {
-                "bg-[#F9F9F9]": index % 2 === 0,
-                "hover:bg-[#ECECEC]": index % 2 === 0
+                "bg-[var(--surface-2)]": index % 2 === 0,
+                "hover:bg-[var(--hover-bg)]": index % 2 === 0
               })}>
               <Flex justify="center" align="start" className="w-[30px] leading-[20px]">
                 {isPlaying ? (
@@ -167,7 +177,7 @@ const LatestMusic = () => {
                   className="!text-[12px]"
                 />
               </div>
-              <Flex align="center" gap={8} className="text-[#B2B2B2] text-[16px] w-[300px]">
+              <Flex align="center" gap={8} className="text-[var(--text-mute)] text-[16px] w-[300px]">
                 <span className={classNames("line-clamp-1", {"text-[#C62526]": isPlaying})}>
                   {item.name}
                   {item.alias.length !== 0 && `(${item.alias.join()})`}
@@ -186,7 +196,7 @@ const LatestMusic = () => {
               <Artists
                 splitColor="#B2B2B2"
                 className="text-[14px] w-[200px]"
-                color="#B2B2B2"
+                color="var(--text-mute)"
                 data={item.artists}
                 max={2}
               />
@@ -196,11 +206,11 @@ const LatestMusic = () => {
                   e.stopPropagation()
                   history.push(`/album?id=${item.album.id}&name=${item.album.name}`)
                 }}
-                className="text-[14px] text-[#B2B2B2] flex-1 line-clamp-1 hover:text-[#282828]">
+                className="text-[14px] text-[var(--text-mute)] flex-1 line-clamp-1 hover:text-[var(--text-strong)]">
                 {item.album.name}
                 {item.alias.length !== 0 && ` (${item.alias.join()})`}
               </span>
-              <span className="text-[14px] text-[#B2B2B2]">
+              <span className="text-[14px] text-[var(--text-mute)]">
                 {Utils.formatSeconds(item.duration)}
               </span>
             </Flex>
@@ -211,12 +221,12 @@ const LatestMusic = () => {
   }
 
   const renderAlbum = () => {
-    const data = Utils.chunkArray<IAlbumItem>(album, 6)
+    const data = wrapAlbum
     return (
       <Flex flex={1} justify="space-between" className={classNames("px-[16px]")} gap={12}>
         <Flex vertical gap={12}>
-          <div className="w-[50px] text-[#262626] text-[24px] font-[600]">{subTitle}</div>
-          <div className="w-[50px] text-[#262727] ">{title}</div>
+          <div className="w-[50px] text-[var(--text-strong)] text-[24px] font-[600]">{subTitle}</div>
+          <div className="w-[50px] text-[var(--text-strong)] ">{title}</div>
         </Flex>
 
         <VirtualList
@@ -227,7 +237,7 @@ const LatestMusic = () => {
           data={data}
           styles={{verticalScrollBarThumb: {display: "none"}}}
           itemKey="key"
-          onScroll={onScroll}>
+          onScroll={throttledOnScroll}>
           {(dataSource: {key: number; list: IAlbumItem[]}) => {
             return (
               <Flex key={dataSource.key} wrap gap={25} className="pb-[16px]">
@@ -257,7 +267,7 @@ const LatestMusic = () => {
                       />
                     </div>
                     <Flex vertical gap={8} className="w-[130px]">
-                      <span className="line-clamp-1 text-[14px] text-[#2B2B2B] cursor-pointer hover:text-[#020202]">
+                      <span className="line-clamp-1 text-[14px] text-[var(--text-strong)] cursor-pointer hover:text-[var(--text-strong)]">
                         {item.name}
                       </span>
                       <Artists className="text-[14px]" data={item.artists} max={2} />
@@ -276,9 +286,12 @@ const LatestMusic = () => {
     // Refer to: https://developer.mozilla.org/en-US/docs/Web/API/Element/scrollHeight#problems_and_solutions
     if (
       Math.abs(e.currentTarget.scrollHeight - e.currentTarget.scrollTop - virtualHeight) <= 180 &&
-      !loading
+      !loading &&
+      !loadingRef.current &&
+      hasMoreRef.current
     ) {
       console.log("到底了", e.currentTarget.scrollHeight - e.currentTarget.scrollTop, virtualHeight)
+      loadingRef.current = true
       if (prevAlbum.length !== 0) {
         setAlbumText([timeRef.current.year.toString(), timeRef.current.month.toString()])
         getAlbum({
@@ -286,6 +299,8 @@ const LatestMusic = () => {
           type: MAP_CLASSIFICATION_TYPE_ENUM.newDiskTypeNew,
           year: timeRef.current.year.toString(),
           month: timeRef.current.month.toString()
+        }).finally(() => {
+          loadingRef.current = false
         })
         return
       }
@@ -300,14 +315,37 @@ const LatestMusic = () => {
       }
       setAlbumText([timeRef.current.year.toString(), timeRef.current.month.toString()])
 
+      // 加载完成后按数据是否增长判断是否还有更多；store 未暴露 hasMore，这里用长度兜底
+      const beforeCount = useLatestMusic.getState().album.length
       getAlbum({
         area: MAP_NEW_DISK_AREA.get(area)!,
         type: MAP_CLASSIFICATION_TYPE_ENUM.newDiskTypeNew,
         year: timeRef.current.year.toString(),
         month: timeRef.current.month.toString()
       })
+        .then(() => {
+          hasMoreRef.current = useLatestMusic.getState().album.length > beforeCount
+        })
+        .finally(() => {
+          loadingRef.current = false
+        })
     }
   }
+
+  const onScrollRef = useRef(onScroll)
+  useEffect(() => {
+    onScrollRef.current = onScroll
+  })
+
+  const throttledOnScroll = useMemo(
+    () =>
+      throttle((e: React.UIEvent<HTMLElement, UIEvent>) => {
+        onScrollRef.current(e)
+      }, 200),
+    []
+  )
+
+  useEffect(() => () => throttledOnScroll.cancel(), [throttledOnScroll])
 
   useEffect(() => {
     getSong(MAP_NEW_SONG_AREA.get(area)!)
@@ -315,7 +353,7 @@ const LatestMusic = () => {
 
   return (
     <Spin spinning={loading} description="Loading...">
-      <Flex flex={1} vertical gap={24} className=" bg-[#ffffff] rounded-[20px] pb-[16px]">
+      <Flex flex={1} vertical gap={24} className=" bg-[var(--surface)] rounded-[20px] pb-[16px]">
         <Flex vertical gap={24} className=" px-[16px] mt-[16px]">
           {tags.map((d, index) => {
             return (

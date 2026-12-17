@@ -61,9 +61,12 @@ const useApp = () => {
 
       if (login()) {
         // 已登录，设置账号和用户信息
-        const result = await getAccountInfo()
         const userId = getItem(EnumLocalStorage.userId) as string
-        result && userId && (await getUserDetail(+userId))
+        // getAccountInfo 与 getUserDetail 无数据依赖，并行请求减少首屏等待
+        const [result] = await Promise.all([
+          getAccountInfo(),
+          userId ? getUserDetail(+userId) : Promise.resolve()
+        ])
         // result && userId && (await getUserSongList(+userId))
       }
 

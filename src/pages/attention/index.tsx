@@ -97,7 +97,7 @@ export default function () {
         <Image src={mv?.imgurl16v9} width={300} className="w-[300px]" />
         <PlayVideoIcon />
         <Flex align="center" gap={4} className="px-[8px]  absolute top-[4px] w-full">
-          <Tag className="text-[12px]" color="#ffffff" borderColor="#E1D9D3">
+          <Tag className="text-[12px]" color="var(--surface)" borderColor="var(--border-weak)">
             MV
           </Tag>
           <span className="text-[#ffffff] text-[14px]">{mv?.name}</span>
@@ -181,7 +181,7 @@ export default function () {
       <Flex vertical gap={8} className=" mt-[12px] mb-[12px] ">
         <Flex
           gap={12}
-          className="py-[12px] px-[12px] bg-[#F2F2F2] hover:bg-[#E7E9E9] cursor-pointer">
+          className="py-[12px] px-[12px] bg-[var(--surface-2)] hover:bg-[var(--hover-bg)] cursor-pointer">
           {djRadio && (
             <>
               <Image
@@ -195,10 +195,10 @@ export default function () {
               <Flex vertical gap={8}>
                 <Flex gap={4} align="center">
                   <Tag className="text-[14px]">{djRadio?.category}</Tag>
-                  <span className="text-[#262626] text-[14px]">{djRadio?.name}</span>
+                  <span className="text-[var(--text-strong)] text-[14px]">{djRadio?.name}</span>
                 </Flex>
 
-                <span className="text-[#818182] text-[14px]">by {djRadio?.dj?.nickname}</span>
+                <span className="text-[var(--text-sub)] text-[14px]">by {djRadio?.dj?.nickname}</span>
               </Flex>
             </>
           )}
@@ -216,10 +216,10 @@ export default function () {
               <Flex vertical gap={8}>
                 <Flex gap={4} align="center">
                   <Tag className="text-[14px]">歌单</Tag>
-                  <span className="text-[#262626] text-[14px]">{playList?.name}</span>
+                  <span className="text-[var(--text-strong)] text-[14px]">{playList?.name}</span>
                 </Flex>
 
-                <span className="text-[#818182] text-[14px]">by {playList?.creator?.nickname}</span>
+                <span className="text-[var(--text-sub)] text-[14px]">by {playList?.creator?.nickname}</span>
               </Flex>
             </>
           )}
@@ -234,9 +234,9 @@ export default function () {
                 className="w-[50px] h-[50px]"
               />
               <Flex vertical gap={8}>
-                <span className="text-[#262626] text-[14px]">{album?.name}</span>
+                <span className="text-[var(--text-strong)] text-[14px]">{album?.name}</span>
                 <Artists className="text-[14px]" data={album?.artists} />
-                {/* <span className="text-[#818182] text-[14px]">by {playList?.creator?.nickname}</span> */}
+                {/* <span className="text-[var(--text-sub)] text-[14px]">by {playList?.creator?.nickname}</span> */}
               </Flex>
             </>
           )}
@@ -251,9 +251,9 @@ export default function () {
                 className="w-[50px] h-[50px]"
               />
               <Flex vertical gap={8}>
-                <span className="text-[#262626] text-[14px]">{song?.name}</span>
+                <span className="text-[var(--text-strong)] text-[14px]">{song?.name}</span>
                 <Artists className="text-[14px]" data={song?.artists} />
-                {/* <span className="text-[#818182] text-[14px]">by {playList?.creator?.nickname}</span> */}
+                {/* <span className="text-[var(--text-sub)] text-[14px]">by {playList?.creator?.nickname}</span> */}
               </Flex>
             </>
           )}
@@ -265,7 +265,7 @@ export default function () {
   }
 
   return (
-    <Flex flex={1} className=" bg-[#ffffff] rounded-[20px] p-[16px] pr-0 min-h-[400px]">
+    <Flex flex={1} className=" bg-[var(--surface)] rounded-[20px] p-[16px] pr-0 min-h-[400px]">
       {loading && <Skeleton active paragraph={{rows: 15}} />}
       {/* <Spin spinning={loading} description="Loading..." /> */}
       {data.length === 0 && !loading ? (
@@ -306,7 +306,7 @@ export default function () {
                   <Flex vertical flex={1}>
                     <Flex vertical gap={8} className="h-[50px]">
                       <Flex align="center" gap={8} className="">
-                        <span className="text-[#406A9F] cursor-pointer hover:text-[#0E43A1]">
+                        <span className="text-[var(--accent)] cursor-pointer hover:text-[var(--accent)]">
                           {item?.user?.nickname}
                         </span>
                         {item?.user?.vipRights?.associator?.iconUrl && (
@@ -318,12 +318,12 @@ export default function () {
                           />
                         )}
 
-                        <span className="text-[#262626]">
+                        <span className="text-[var(--text-strong)]">
                           {MapText.get(item?.type)}
                           {/* {item.type} */}
                         </span>
                       </Flex>
-                      <span className="text-[#868787] text-[14px]">
+                      <span className="text-[var(--text-sub)] text-[14px]">
                         {Utils.commentFormatTime(item.eventTime)}
                       </span>
                     </Flex>
@@ -335,7 +335,7 @@ export default function () {
                           item.bottomActivityInfos?.map((item) => {
                             return (
                               <span
-                                className="text-[14px] text-[#406A9F] cursor-pointer hover:text-[#0E43A1]"
+                                className="text-[14px] text-[var(--accent)] cursor-pointer hover:text-[var(--accent)]"
                                 key={item.id}>
                                 #{item.name}#
                               </span>
@@ -385,7 +385,7 @@ export default function () {
         <Flex vertical gap={12} className="w-[200px] h-full">
           <span
             onClick={() => history.push("/")}
-            className="text-[#262727] hover:text-[#000001] cursor-pointer pl-[18px]">
+            className="text-[var(--text-strong)] hover:text-[var(--text-strong)] cursor-pointer pl-[18px]">
             热门话题
           </span>
           {hotLoading && (
@@ -399,7 +399,7 @@ export default function () {
               <Flex
                 gap={8}
                 key={item.iconUrl}
-                className=" pl-[18px] pr-[12px] py-[4px] cursor-pointer hover:bg-[#F1F2F2]">
+                className=" pl-[18px] pr-[12px] py-[4px] cursor-pointer hover:bg-[var(--hover-bg)]">
                 <Image
                   src={item.sharePicUrl}
                   size={[50, 50]}
@@ -408,8 +408,8 @@ export default function () {
                   className="w-[50px] h-[50px]"
                 />
                 <Flex vertical gap={8}>
-                  <span className="text-[#262626] text-[14px]">#{item.title}#</span>
-                  <span className="text-[#B2B3B3] text-[14px]">
+                  <span className="text-[var(--text-strong)] text-[14px]">#{item.title}#</span>
+                  <span className="text-[var(--text-mute)] text-[14px]">
                     {item.participateCount || 0}参与
                   </span>
                 </Flex>

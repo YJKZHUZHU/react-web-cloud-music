@@ -75,7 +75,7 @@ $deskPath: "../../assets/login/desktop.png";
 
   .form {
     border-radius: 6px;
-    background-color: #ffffff;
+    background-color: var(--surface);
     padding: 32px;
     position: relative;
   }

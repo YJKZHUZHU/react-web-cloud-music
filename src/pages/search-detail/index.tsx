@@ -98,9 +98,9 @@ const SearchDetail: FC = () => {
   const renderChildren = (children: JSX.Element | false) => {
     if (list.length === 0 && !loading) {
       return (
-        <Flex align="center" gap={2} justify="center" className="text-[#2D2D2E] mt-[50px]">
+        <Flex align="center" gap={2} justify="center" className="text-[var(--text-strong)] mt-[50px]">
           <span>很抱歉，未能找到与</span>
-          <span className="text-[#416BA0]">“{keywords}”</span>
+          <span className="text-[var(--accent)]">“{keywords}”</span>
           <span>相关的任何{MapTabLabel.get(activeKey)}</span>
         </Flex>
       )
@@ -203,10 +203,10 @@ const SearchDetail: FC = () => {
   ]
 
   return (
-    <Flex flex={1} vertical gap={12} className=" bg-[#ffffff] rounded-[20px] p-[16px]">
+    <Flex flex={1} vertical gap={12} className=" bg-[var(--surface)] rounded-[20px] p-[16px]">
       <Flex align="center" gap={8}>
-        <span className="text-[#262626] font-bold text-[24px]">{keywords}</span>
-        {topTitle && <span className="text-[#585858] self-end">{topTitle}</span>}
+        <span className="text-[var(--text-strong)] font-bold text-[24px]">{keywords}</span>
+        {topTitle && <span className="text-[var(--text-2)] self-end">{topTitle}</span>}
       </Flex>
       <Tabs activeKey={activeKey} onChange={onTab} items={items}></Tabs>
     </Flex>

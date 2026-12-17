@@ -90,7 +90,7 @@ const LyricList = memo(({lyric, activeLyric}: LyricListProps) => {
               {
                 _activeLyric: active
               },
-              active && "text-[16px] text-[#000101] font-[700]"
+              active && "text-[16px] text-[var(--text-strong)] font-[700]"
             )}>
             {text}
           </span>
@@ -101,12 +101,40 @@ const LyricList = memo(({lyric, activeLyric}: LyricListProps) => {
 })
 LyricList.displayName = "LyricList"
 
+interface LyricSectionProps {
+  lyricScrollRef: React.RefObject<BScrollConstructor | null>
+}
+
+/**
+ * 歌词区容器。
+ * activeLyric 每 2-5s 换一行，原先 PlayerLayout 直接订阅它，每行都带动
+ * simiPlayList / simiSongList / Comment 整棵子树重渲染。收进本 memo 容器内部订阅后，
+ * 换行只重渲染歌词区。#_lyricScroll 容器与 DOM 结构保持原样，BScroll 仍由父组件初始化。
+ */
+const LyricSection = memo(({lyricScrollRef}: LyricSectionProps) => {
+  const lyric = useLyric()
+  const activeLyric = useActiveLyric()
+
+  // 当前行变化时滚动到可视区（原 PlayerLayout 的同名 effect，随订阅一起下沉）
+  useEffect(() => {
+    if (lyricScrollRef.current && activeLyric) {
+      lyricScrollRef.current?.scrollToElement("._activeLyric", 200, 0, true)
+    }
+  }, [activeLyric, lyricScrollRef])
+
+  return (
+    <div id="_lyricScroll" className="playerWrapper overflow-hidden relative h-[280px]">
+      <LyricList lyric={lyric} activeLyric={activeLyric} />
+    </div>
+  )
+})
+LyricSection.displayName = "LyricSection"
+
 const PlayerLayout = (props: Props) => {
   const {className} = props
   const showPlayer = useShowPlayer()
   const isPlay = useIsPlay()
   const songObj = useSongObj()
-  const lyric = useLyric()
   const id = useSongId()
   const loading = useLoading()
   const simiSongList = useSimiSongList()
@@ -115,17 +143,9 @@ const PlayerLayout = (props: Props) => {
   const setShowPlayer = useSetShowPlayer()
   const getSongInfo = useGetSongInfo()
 
-  const activeLyric = useActiveLyric()
-
   const rippleRef = useRef<RippleReturn | null>(null)
 
   const lyricScrollRef = useRef<BScrollConstructor | null>(null)
-
-  useEffect(() => {
-    if (lyricScrollRef.current && activeLyric) {
-      lyricScrollRef.current?.scrollToElement("._activeLyric", 200, 0, true)
-    }
-  }, [activeLyric])
 
   const onPlayListItemLink = (item: Playlist) => {
     setShowPlayer(false)
@@ -213,25 +233,23 @@ const PlayerLayout = (props: Props) => {
             )}
             src={bar}
           />
-          <div className="w-[320px] h-[320px] bg-[#e6e5e6] rounded-[50%] flex items-center justify-center flex-row">
+          <div className="w-[320px] h-[320px] bg-[var(--surface-2)] rounded-[50%] flex items-center justify-center flex-row">
             <div
               className={classnames(
-                "w-[300px] h-[300px] bg-[#e6e5e6] bg-gradient-to-br from-[#333540] from-10% via-[#070708] via-50%  to-[#333540] to-90%  flex justify-center items-center rounded-[50%] m-[10px]"
+                "w-[300px] h-[300px] bg-[var(--surface-2)] bg-gradient-to-br from-[#333540] from-10% via-[#070708] via-50%  to-[#333540] to-90%  flex justify-center items-center rounded-[50%] m-[10px]"
               )}>
               <div id="ripple" className={classnames("!w-[300px] !h-[300px]")} />
             </div>
           </div>
         </div>
         <Flex vertical flex={1} gap={20} className={classnames("pt-[50px] pl-[40px]")}>
-          <span className="text-[24px] font-[600] text-[#363D62] self-center">{songObj.name}</span>
+          <span className="text-[24px] font-[600] text-[var(--text-brand)] self-center">{songObj.name}</span>
           <Artists className=" self-center " data={songObj.singerArr!} />
 
-          <div id="_lyricScroll" className="playerWrapper overflow-hidden relative h-[280px]">
-            <LyricList lyric={lyric} activeLyric={activeLyric} />
-          </div>
+          <LyricSection lyricScrollRef={lyricScrollRef} />
         </Flex>
         <Flex vertical gap={24} className="pt-[50px] w-[400px]">
-          <span className="text-[#262727] text-[18px]">包含这首歌的歌单</span>
+          <span className="text-[var(--text-strong)] text-[18px]">包含这首歌的歌单</span>
           <Spin className=" min-h-[100px]" spinning={loading} description="Loading..." delay={500}>
             <Flex vertical gap={24}>
               {simiPlayList.map((item) => {
@@ -249,8 +267,8 @@ const PlayerLayout = (props: Props) => {
                       src={item?.coverImgUrl}
                     />
                     <Flex vertical gap={8} justify="center">
-                      <span className="text-[#262626] line-clamp-1">{item.name}</span>
-                      <Flex gap={2} align="center" className="text-[#888888] text-[14px]">
+                      <span className="text-[var(--text-strong)] line-clamp-1">{item.name}</span>
+                      <Flex gap={2} align="center" className="text-[var(--text-sub)] text-[14px]">
                         <CaretRightOutlined />
                         <span>{Utils.tranNumber(item.playCount)}</span>
                       </Flex>
@@ -267,7 +285,7 @@ const PlayerLayout = (props: Props) => {
         <Comment className="flex-1" id={id} immediate={showPlayer} type={CommentTypeEnum.music} />
 
         <Flex vertical gap={24} className="pt-[50px] w-[400px]">
-          <span className="text-[#262727] text-[18px]">相似歌曲</span>
+          <span className="text-[var(--text-strong)] text-[18px]">相似歌曲</span>
           <Spin spinning={loading} description="Loading..." delay={500} className=" min-h-[100px]">
             <Flex vertical gap={24}>
               {simiSongList.map((item) => {
@@ -286,12 +304,12 @@ const PlayerLayout = (props: Props) => {
                     />
                     <Flex flex={1} vertical gap={8} justify="center">
                       <Flex align="center" gap={2}>
-                        <span className="text-[#262626] line-clamp-1">{item.name}</span>
+                        <span className="text-[var(--text-strong)] line-clamp-1">{item.name}</span>
                         {item.alias && Array.isArray(item.alias) && item.alias.length !== 0 && (
-                          <span className="text-[#838384] line-clamp-1">({item.alias.join()})</span>
+                          <span className="text-[var(--text-sub)] line-clamp-1">({item.alias.join()})</span>
                         )}
                       </Flex>
-                      <span className="text-[#69696A] text-[14px] line-clamp-1">
+                      <span className="text-[var(--text-2)] text-[14px] line-clamp-1">
                         {item.artists.map((item) => item.name).join("/")}
                       </span>
                     </Flex>

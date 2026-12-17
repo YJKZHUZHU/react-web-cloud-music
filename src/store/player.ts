@@ -726,10 +726,23 @@ const updatePlayRecord = (source: ISongsItem[], target: ISongsItem) => {
 }
 
 /**
- * 切歌请求序列号。getSongInfo 内部是多个串行 await，
+ * 切歌请求序列号。getSongInfo 内部有多个 await，
  * 每次调用自增，await 之后校验「自己是否仍是最后一次请求」，过期则丢弃后续写入。
  */
 let songRequestSeq = 0
+
+/**
+ * 播放记录提示的自动消失定时器。模块级保存：新提示到来先清掉旧定时器，
+ * 否则旧定时器 3s 到点会把刚出现的新提示提前清空。
+ */
+let playRecordTipTimer: ReturnType<typeof setTimeout> | null = null
+
+/**
+ * 播放历史落盘上限。内存中的 playHistory 不截断（播放队列必须完整），
+ * 只裁持久化副本：上千首歌曲详情序列化后可达 MB 级，既拖慢每次节流写盘，
+ * 也可能撞 localStorage 5MB 配额导致整份持久化静默失败。
+ */
+const PERSIST_PLAY_HISTORY_LIMIT = 500
 
 export const usePlayer = create<Props & Actions>()(
   devtools(
@@ -764,38 +777,51 @@ export const usePlayer = create<Props & Actions>()(
           set({showCurrentLyric: show}, false, "显示歌词")
         },
         getSongInfo: async (id, songObj) => {
-          // 切歌竞态保护：本函数是 5 个串行 await，快速连点两首歌时，先发起但后返回的
+          // 入口去重守卫必须在序列号自增之前：songId 已提前写入，数据请求在途时
+          // 重复点击同一首歌会命中这里——若先自增再 return，在途请求链会被误判过期，
+          // 数据批被丢弃、loading 无人复位。去重只恢复播放，不作废任何请求。
+          if (get().songId === id) {
+            !get().isPlay && set({isPlay: true}, false, "播放歌曲")
+
+            return message.info("当前歌曲正在播放")
+          }
+
+          // 切歌竞态保护：本函数有多个 await，快速连点两首歌时，先发起但后返回的
           // 请求会把 songObj / songUrl / lyric 覆盖成旧歌的数据（界面显示 B、实际播 A）。
           // 用自增序列号标记「最后一次请求」，过期的续段直接丢弃。
           const seq = ++songRequestSeq
           const isStale = () => seq !== songRequestSeq
 
           try {
-            if (get().songId === id) {
-              !get().isPlay && set({isPlay: true}, false, "播放歌曲")
-
-              return message.info("当前歌曲正在播放")
-            }
-
             set({loading: true}, false, "Loading...")
 
             const resCheck = await checkMusic({id})
             if (isStale()) return
 
             if (!resCheck.data.success) {
-              // 原来这里直接 return，:779 设的 loading: true 无人复位 → 全局 loading 卡死
+              // 失败必须复位 loading，否则前面设的 loading: true 无人复位 → 全局 loading 卡死
               set({loading: false}, false, "Loading...")
               return message.warning(resCheck.data.message)
             }
 
-            set({playerObj: {} as IPlayerObj}, false, "清空播放器信息")
+            // songId 提前写：列表当前行立即高亮；旧歌词一并清空，避免新歌短暂显示旧词
+            set(
+              {playerObj: {} as IPlayerObj, songId: id, lyric: new Map()},
+              false,
+              "清空播放器信息并设置音乐ID"
+            )
 
-            set({songId: id}, false, "设置音乐ID")
-
-            const songDetailRes = await getSongDetail({ids: id})
+            // detail 与 url 入参都只有 id、彼此无依赖，并行发出；
+            // 歌词单独异步补——歌词接口慢或失败都不应拖住起播
+            const [songDetailRes, songUrlRes] = await Promise.all([
+              getSongDetail({ids: id}),
+              getSongUrl({id, level: MusicLevelEnum.standard})
+            ])
             if (isStale()) return
 
             const [songDetail] = songDetailRes.data.songs
+            // url 到手即起播：isPlay 与 songUrl 同批一次性写入，
+            // 不再逐字段 set（旧实现每次 set 都触发订阅者重渲染与节流落盘）
             set(
               {
                 songObj: {
@@ -803,45 +829,42 @@ export const usePlayer = create<Props & Actions>()(
                   name: songDetail.name,
                   songTime: songDetail.dt / 1000,
                   singerArr: songDetail.ar
-                }
+                },
+                songUrl: songUrlRes.data.at(0)?.url,
+                playHistory: updatePlayRecord(get().playHistory, songDetail),
+                isPlay: true,
+                loading: false
               },
               false,
-              "设置歌曲信息"
+              "歌曲加载完毕"
             )
 
-            const songUrlRes = await getSongUrl({id, level: MusicLevelEnum.standard})
-            if (isStale()) return
+            // 歌词异步补齐，过期结果丢弃、失败只记日志
+            getLyric({id})
+              .then((lyricRes) => {
+                if (isStale()) return
+                set({lyric: Utils.formatterLyric(lyricRes.data.lrc.lyric)}, false, "设置歌词")
+              })
+              .catch((error) => {
+                console.log("error", error)
+              })
 
-            set({songUrl: songUrlRes.data.at(0)?.url}, false, "设置音乐URL")
-
-            const lyricRes = await getLyric({id})
-            if (isStale()) return
-
-            const lyric = Utils.formatterLyric(lyricRes.data.lrc.lyric)
-
-            set({lyric}, false, "设置歌词")
-
-            set(
-              {playHistory: updatePlayRecord(get().playHistory, songDetail)},
-              false,
-              "更新播放记录"
-            )
-
-            set({isPlay: true}, false, "歌曲加载完毕")
-
-            const [simiSongRes, simiPlaylistRes] = await Promise.all([
-              getSimiSong({id}),
-              getSimiPlaylist({id})
-            ])
-            if (isStale()) return
-
-            set(
-              {simiSongList: simiSongRes.data.songs, simiPlayList: simiPlaylistRes.data.playlists},
-              false,
-              "获取相似歌曲和歌单..."
-            )
-
-            set({loading: false}, false, "Loading...")
+            // 相似推荐不阻塞起播与 loading 关闭：异步补齐，过期结果丢弃、失败只记日志
+            Promise.all([getSimiSong({id}), getSimiPlaylist({id})])
+              .then(([simiSongRes, simiPlaylistRes]) => {
+                if (isStale()) return
+                set(
+                  {
+                    simiSongList: simiSongRes.data.songs,
+                    simiPlayList: simiPlaylistRes.data.playlists
+                  },
+                  false,
+                  "获取相似歌曲和歌单..."
+                )
+              })
+              .catch((error) => {
+                console.log("error", error)
+              })
           } catch (error) {
             if (isStale()) return
             console.log("error", error)
@@ -857,7 +880,10 @@ export const usePlayer = create<Props & Actions>()(
         setPlayRecordTip: (playRecordTip) => {
           set({playRecordTip}, false, "设置提示")
 
-          setTimeout(() => {
+          // 新提示先清掉旧定时器，避免旧的 3s 到点把新提示提前清空
+          if (playRecordTipTimer) clearTimeout(playRecordTipTimer)
+          playRecordTipTimer = setTimeout(() => {
+            playRecordTipTimer = null
             set({playRecordTip: ""}, false, "设置提示")
           }, 3000)
         },
@@ -902,7 +928,8 @@ export const usePlayer = create<Props & Actions>()(
             playerRate: state.playerRate,
             songObj: state.songObj,
             lyric: state.lyric,
-            playHistory: state.playHistory,
+            // 只裁落盘副本：保留最近 500 条（updatePlayRecord 追加在尾部），内存队列不受影响
+            playHistory: state.playHistory.slice(-PERSIST_PLAY_HISTORY_LIMIT),
             playRecord: state.playRecord,
             songId: state.songId,
             songUrl: state.songUrl,
@@ -934,8 +961,7 @@ export const usePlayerObj = () => usePlayer((state) => state.playerObj)
  * 高频更新场景请用它而不是 usePlayerObj()——后者每次 onProgress 都是新对象引用，
  * 会让订阅它的整个组件树随进度一起重渲染。
  */
-export const usePlayedSeconds = () =>
-  usePlayer((state) => state.playerObj?.playedSeconds ?? 0)
+export const usePlayedSeconds = () => usePlayer((state) => state.playerObj?.playedSeconds ?? 0)
 export const usePlayerMode = () => usePlayer((state) => state.playerMode)
 export const usePlayerRate = () => usePlayer((state) => state.playerRate)
 

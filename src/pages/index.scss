@@ -6,8 +6,7 @@
 
     aside {
       width: 300px;
-      background-color: #ededed;
-
+      background-color: var(--surface-2);
       .recommend, .myMusic {
         text-align: left;
         padding-left: 10px;

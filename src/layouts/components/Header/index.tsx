@@ -1,7 +1,7 @@
 /** @format */
 
 import {FC, useEffect, useState} from "react"
-import {history, useLocation} from "@umijs/max"
+import {history} from "@umijs/max"
 import {UserContent, Search, AddSongList} from "./components"
 import ThemeSettings from "@/components/ThemeSettings"
 import classNames from "classnames"
@@ -13,8 +13,10 @@ import {Flex} from "antd"
 import {DownOutlined, LeftOutlined, RightOutlined} from "@ant-design/icons"
 
 const Header: FC = ({children}) => {
-  const location = useLocation()
-  const historyList = useHistoryStore((state) => state.historyList)
+  // 只订阅「能否前进/后退」布尔值：整数组订阅会让每次路由切换都重渲染整个工具栏。
+  // 同时去掉 useLocation 订阅（点击时用 history.location 取当前路径），
+  // 路由切换不再触发 Header 重渲染，配合子组件 memo 让工具栏保持静止。
+  const canGo = useHistoryStore((state) => state.historyList.length > 1)
   const showPlayer = useShowPlayer()
   const setShowPlayer = useSetShowPlayer()
 
@@ -35,7 +37,7 @@ const Header: FC = ({children}) => {
               align="center"
               justify="center"
               className={classNames(
-                "w-[30px] h-[30px] cursor-pointer hover:bg-[#E2E2E4] hover:rounded-[50%]"
+                "w-[30px] h-[30px] cursor-pointer hover:bg-[var(--hover-bg)] hover:rounded-[50%]"
               )}>
               <DownOutlined />
             </Flex>
@@ -49,10 +51,10 @@ const Header: FC = ({children}) => {
                 align="center"
                 justify="center"
                 className={classNames("w-[30px] h-[30px] cursor-pointer", {
-                  // "text-[#C7C7C8]": historyList?.length <= 1,
-                  "hover:bg-[#E2E2E4]": historyList.length > 1,
-                  "hover:rounded-[50%]": historyList.length > 1,
-                  "cursor-pointer": historyList.length > 1
+                  // "text-[var(--text-mute)]": historyList?.length <= 1,
+                  "hover:bg-[var(--hover-bg)]": canGo,
+                  "hover:rounded-[50%]": canGo,
+                  "cursor-pointer": canGo
                 })}>
                 <LeftOutlined />
               </Flex>
@@ -60,7 +62,10 @@ const Header: FC = ({children}) => {
               <Flex
                 onClick={() => {
                   console.log("history", history.listen)
-                  const index = historyList.findIndex((item) => item.pathname === location.pathname)
+                  // 点击时才取最新数组做 findIndex，不为它订阅整个 historyList
+                  const index = useHistoryStore
+                    .getState()
+                    .historyList.findIndex((item) => item.pathname === history.location.pathname)
                   console.log("index--", index)
                   // if (historyList?.length <= 1 || (index !== -1 && index !== historyList.length - 1)) {
                   //   return
@@ -71,14 +76,14 @@ const Header: FC = ({children}) => {
                 align="center"
                 justify="center"
                 className={classNames(
-                  "w-[30px] h-[30px] cursor-pointer hover:bg-[#E2E2E4] hover:rounded-[50%]",
+                  "w-[30px] h-[30px] cursor-pointer hover:bg-[var(--hover-bg)] hover:rounded-[50%]",
                   {
-                    // "text-[#C7C7C8]":
+                    // "text-[var(--text-mute)]":
                     //   historyList?.length <= 1 ||
                     //   historyList.at(-1)?.pathname === location.pathname,
-                    "hover:bg-[#E2E2E4]": historyList.length > 1,
-                    "hover:rounded-[50%]": historyList.length > 1,
-                    "cursor-pointer": historyList.length > 1
+                    "hover:bg-[var(--hover-bg)]": canGo,
+                    "hover:rounded-[50%]": canGo,
+                    "cursor-pointer": canGo
                   }
                 )}>
                 <RightOutlined />

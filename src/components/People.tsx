@@ -35,7 +35,7 @@ const People: FC<Props> = (props) => {
             key={item.id}
             onClick={(e) => onLink(e, item)}
             style={{color: color}}
-            className="text-[#BABABD] cursor-pointer hover:text-[#363D62]">
+            className="text-[var(--text-mute)] cursor-pointer hover:text-[var(--text-brand)]">
             {item.name}
             {index !== data.length - 1 ? "/" : null}
           </i>

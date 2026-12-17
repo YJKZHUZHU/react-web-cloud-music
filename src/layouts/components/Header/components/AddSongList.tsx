@@ -1,6 +1,6 @@
 /** @format */
 
-import {useState, FC} from "react"
+import {memo, useState, FC} from "react"
 import {Modal, Space, Input, Checkbox, Button, message} from "antd"
 import {useBoolean, useRequest} from "ahooks"
 import Draggable from "react-draggable"
@@ -74,4 +74,5 @@ const AddSongList: FC<IAddSongList> = ({reload}) => {
   )
 }
 
-export default AddSongList
+// memo：父级 Header 重渲染时，新建歌单入口与 Modal 跳过无谓重渲染
+export default memo(AddSongList)

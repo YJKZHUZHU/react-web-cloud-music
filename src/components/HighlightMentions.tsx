@@ -26,7 +26,7 @@ const HighlightMentions = ({text, className}: {text?: string; className?: string
       children.push(
         <span
           key={children.length}
-          className="text-[#406A9F] cursor-pointer hover:text-[#0E43A1]">
+          className="text-[var(--accent)] cursor-pointer hover:text-[var(--accent)]">
           {match[0]}
         </span>
       )
@@ -39,7 +39,7 @@ const HighlightMentions = ({text, className}: {text?: string; className?: string
   }, [text])
 
   return (
-    <div className={classNames("text-[#262626] leading-[18px] text-[14px]", className)}>
+    <div className={classNames("text-[var(--text-strong)] leading-[18px] text-[14px]", className)}>
       {nodes}
     </div>
   )

@@ -87,9 +87,9 @@ const Album = () => {
                 align="center"
                 gap={12}
                 className={classNames(
-                  {"bg-[#F9F9F9]": index % 2 === 0},
+                  {"bg-[var(--surface-2)]": index % 2 === 0},
                   "py-[8px]",
-                  "hover:bg-[#EEEFF0]"
+                  "hover:bg-[var(--hover-bg)]"
                 )}>
                 <Flex justify="space-between" className="w-[5%]">
                   <PlayStatus id={item.id} className=" pl-[12px]">
@@ -101,7 +101,7 @@ const Album = () => {
                   <span className="">{item.name}</span>
                   <Flex flex={1} align="center">
                     {item.alia.length !== 0 && (
-                      <span className="text-[#878888]  line-clamp-1">{`(${item?.alia?.join()})`}</span>
+                      <span className="text-[var(--text-sub)]  line-clamp-1">{`(${item?.alia?.join()})`}</span>
                     )}
                     {item?.sq && (
                       <Tag
@@ -125,10 +125,10 @@ const Album = () => {
                 <div className="w-[20%]">
                   <Artists data={item?.ar} />
                 </div>
-                <div className=" w-[20%] text-[#525353] hover:text-[#252526] cursor-pointer line-clamp-1">
+                <div className=" w-[20%] text-[var(--text-2)] hover:text-[var(--text-strong)] cursor-pointer line-clamp-1">
                   {item?.al?.name}
                 </div>
-                <div className="w-[5%] text-[#ADADAE]">{Utils.formatSeconds(item?.dt)}</div>
+                <div className="w-[5%] text-[var(--text-mute)]">{Utils.formatSeconds(item?.dt)}</div>
               </Flex>
             )
           })}
@@ -154,7 +154,7 @@ const Album = () => {
       children: (
         <Flex vertical gap={24}>
           <span className=" font-bold">专辑介绍</span>
-          <p className="text-[#999999] whitespace-pre-line leading-[40px]">
+          <p className="text-[var(--text-sub)] whitespace-pre-line leading-[40px]">
             {albumInfo?.description}
           </p>
         </Flex>
@@ -164,7 +164,7 @@ const Album = () => {
 
   return (
     <Spin spinning={loading} description="Loading...">
-      <Flex flex={1} vertical gap={12} className=" bg-[#ffffff] rounded-[20px] p-[16px]">
+      <Flex flex={1} vertical gap={12} className=" bg-[var(--surface)] rounded-[20px] p-[16px]">
         <Flex gap={24}>
           <div
             style={{
@@ -186,7 +186,7 @@ const Album = () => {
               <Tag color="red" variant="filled">
                 专辑
               </Tag>
-              <span className="text-[18px] font-[600] text-[#262627]">{albumInfo?.name}</span>
+              <span className="text-[18px] font-[600] text-[var(--text-strong)]">{albumInfo?.name}</span>
             </Flex>
 
             <Flex gap={4} align="center">
@@ -214,11 +214,11 @@ const Album = () => {
 
             <Flex gap={8} vertical>
               <Flex align="center">
-                <span className="text-[#363D62]">歌手：</span>
+                <span className="text-[var(--text-brand)]">歌手：</span>
                 <Artists data={albumInfo.artists!} />
               </Flex>
               <Flex align="center">
-                <span className="text-[#363D62]">时间：</span>
+                <span className="text-[var(--text-brand)]">时间：</span>
                 <span>{dayjs(albumInfo.publishTime).format("YYYY-MM-DD")}</span>
               </Flex>
             </Flex>

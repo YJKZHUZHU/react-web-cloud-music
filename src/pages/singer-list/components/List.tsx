@@ -43,7 +43,7 @@ function formatRank(lastRank: number, index: number) {
   if (lastRank < index) {
     return (
       <span>
-        <i style={{color: "#2C77CA"}}>↓</i>
+        <i style={{color: "var(--text-2)"}}>↓</i>
         {index - lastRank}
       </span>
     )
@@ -51,7 +51,7 @@ function formatRank(lastRank: number, index: number) {
   if (lastRank > index) {
     return (
       <span>
-        <i style={{color: "#CD2929"}}>↑</i>
+        <i style={{color: "var(--text-2)"}}>↑</i>
         {lastRank - index}
       </span>
     )
@@ -75,7 +75,7 @@ const List: FC<IList> = ({type}) => {
         <Row gutter={32}>
           {data?.list.artists.slice(0, 3).map((item) => {
             return (
-              <Col span={8} onClick={() => onLink(item.id, item.name)}>
+              <Col key={item.id} span={8} onClick={() => onLink(item.id, item.name)}>
                 <div className={styles.topItem}>
                   <div className={styles.topNumber}>
                     <div className={styles.trangle}></div>
@@ -91,7 +91,7 @@ const List: FC<IList> = ({type}) => {
                     </Space>
                   </div>
                   <div className={styles.img}>
-                    <img src={item.img1v1Url} alt={item.name} />
+                    <img src={`${item.img1v1Url}?param=200y200`} alt={item.name} loading="lazy" decoding="async" />
                   </div>
                 </div>
               </Col>
@@ -101,7 +101,7 @@ const List: FC<IList> = ({type}) => {
         <ul className={styles.lastList}>
           {data?.list.artists.slice(2, data?.list.artists.length).map((item, index) => {
             return (
-              <li className={styles.item}>
+              <li key={item.id} className={styles.item}>
                 <Space className={styles.left} size={15}>
                   <div className={styles.rank}>
                     <span className={styles.number}>{index + 3}</span>
@@ -109,7 +109,7 @@ const List: FC<IList> = ({type}) => {
                   </div>
 
                   <div className={styles.img}>
-                    <img src={item.img1v1Url} />
+                    <img src={`${item.img1v1Url}?param=200y200`} loading="lazy" decoding="async" />
                   </div>
                   <span className={styles.name} onClick={() => onLink(item.id, item.name)}>
                     {item.name}
