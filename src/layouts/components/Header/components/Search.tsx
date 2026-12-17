@@ -288,9 +288,9 @@ const Search = () => {
     )
   }
 
-  const dropdownRender = () => {
+  const popupRender = () => {
     return (
-      <Spin style={{height: 300}} spinning={loading} tip="搜索中..." delay={500}>
+      <Spin style={{height: 300}} spinning={loading} description="搜索中..." delay={500}>
         {keywords ? renderSearchList() : renderTopList()}
       </Spin>
     )
@@ -326,17 +326,17 @@ const Search = () => {
           return
         }
       }}
-      onDropdownVisibleChange={(visible) => {
+      onOpenChange={(visible) => {
         if (alwaysShow.current) return
         setOpen(visible)
       }}
       onChange={onChange}
       className={classNames("w-[500px] !ml-[24px] ")}
-      popupClassName="!overflow-y-scroll  py-[16px]"
-      dropdownStyle={{height: 300}}
-      suffixIcon={<SearchOutlined onClick={onSearch} />}
+      classNames={{popup: {root: "!overflow-y-scroll  py-[16px]"}}}
+      styles={{popup: {root: {height: 300}}}}
+      suffix={<SearchOutlined onClick={onSearch} />}
       placeholder={placeholder}
-      dropdownRender={dropdownRender}
+      popupRender={popupRender}
     />
   )
 }

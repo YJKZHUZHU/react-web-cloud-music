@@ -71,7 +71,7 @@ const List: FC<IList> = ({type}) => {
 
   return (
     <div className={styles.singerList}>
-      <Spin spinning={loading} tip="Loading...">
+      <Spin spinning={loading} description="Loading...">
         <Row gutter={32}>
           {data?.list.artists.slice(0, 3).map((item) => {
             return (

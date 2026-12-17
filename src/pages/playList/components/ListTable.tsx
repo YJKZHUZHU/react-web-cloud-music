@@ -33,7 +33,7 @@ const TableList: FC<TableListProps> = (props) => {
 
       {!loading && data?.length === 0 && <Empty />}
 
-      <Spin spinning={loading && data.length === 0} tip="Loading...">
+      <Spin spinning={loading && data.length === 0} description="Loading...">
         {data?.map((item, index) => {
           return (
             <Flex

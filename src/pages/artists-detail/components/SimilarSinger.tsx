@@ -45,7 +45,7 @@ const SimilarSinger = (props: Props) => {
   const wrapList = Utils.chunkArray(list, 6)
 
   return (
-    <Spin spinning={loading} tip="Loading...">
+    <Spin spinning={loading} description="Loading...">
       <VirtualList
         styles={{verticalScrollBarThumb: {display: "none"}}}
         itemKey="key"

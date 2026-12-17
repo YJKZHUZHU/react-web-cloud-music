@@ -24,7 +24,7 @@ const List = (props: Props) => {
     )
   }
   return (
-    <Spin spinning={loading} tip="Loading...">
+    <Spin spinning={loading} description="Loading...">
       <Flex wrap gap={16}>
         {data.map((item) => {
           return (

@@ -103,7 +103,7 @@ const Comment: FC<Props> = (props) => {
 
   return (
     <Flex flex={1} vertical gap={20} className={classNames("mt-[20px]", className)}>
-      <Spin className={className} spinning={loading} tip="Loading..." delay={500}>
+      <Spin className={className} spinning={loading} description="Loading..." delay={500}>
         {hotComment.length !== 0 && (
           <Flex vertical gap={20}>
             <span className="text-[#262727] text-[16px] font-[600]">精彩评论</span>

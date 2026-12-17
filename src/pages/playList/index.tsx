@@ -153,7 +153,7 @@ const PlayList = () => {
 
         <Flex flex={1} vertical gap={12}>
           <Flex gap={4} align="center">
-            <Tag color="red" bordered={false}>
+            <Tag color="red" variant="filled">
               歌单
             </Tag>
             <span className="text-[18px] font-[600] text-[#262627]">
@@ -214,7 +214,7 @@ const PlayList = () => {
                     <Tag
                       className=" cursor-pointer"
                       color="green"
-                      bordered={false}
+                      variant="filled"
                       onClick={() => history.push(`/find-music/song-list?tag=${item}`)}
                       key={item}>
                       {item}

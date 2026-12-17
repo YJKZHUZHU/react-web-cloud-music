@@ -56,7 +56,7 @@ export default function () {
           })}
         </Flex>
       </Flex>
-      <Spin spinning={topMvLoading} tip="Loading...">
+      <Spin spinning={topMvLoading} description="Loading...">
         <Flex wrap gap={22}>
           {topMvList?.map((item, index) => {
             return (

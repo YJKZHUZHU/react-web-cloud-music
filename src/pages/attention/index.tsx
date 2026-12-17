@@ -267,7 +267,7 @@ export default function () {
   return (
     <Flex flex={1} className=" bg-[#ffffff] rounded-[20px] p-[16px] pr-0 min-h-[400px]">
       {loading && <Skeleton active paragraph={{rows: 15}} />}
-      {/* <Spin spinning={loading} tip="Loading..." /> */}
+      {/* <Spin spinning={loading} description="Loading..." /> */}
       {data.length === 0 && !loading ? (
         <Empty
           imageStyle={{display: "flex", justifyContent: "center", flex: 1, paddingRight: 27}}

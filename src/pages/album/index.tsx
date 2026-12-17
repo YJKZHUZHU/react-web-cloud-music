@@ -107,7 +107,7 @@ const Album = () => {
                       <Tag
                         className="!px-[2px] !leading-[14px] !text-[12px]"
                         color="red"
-                        bordered={false}>
+                        variant="filled">
                         SQ
                       </Tag>
                     )}
@@ -163,7 +163,7 @@ const Album = () => {
   ]
 
   return (
-    <Spin spinning={loading} tip="Loading...">
+    <Spin spinning={loading} description="Loading...">
       <Flex flex={1} vertical gap={12} className=" bg-[#ffffff] rounded-[20px] p-[16px]">
         <Flex gap={24}>
           <div
@@ -183,7 +183,7 @@ const Album = () => {
           </div>
           <Flex flex={1} vertical gap={12}>
             <Flex gap={4} align="center">
-              <Tag color="red" bordered={false}>
+              <Tag color="red" variant="filled">
                 专辑
               </Tag>
               <span className="text-[18px] font-[600] text-[#262627]">{albumInfo?.name}</span>

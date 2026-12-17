@@ -131,8 +131,8 @@ const Video = () => {
           getPopupContainer={(node) => node}
           open={visible}
           onOpenChange={setVisible}
-          overlayClassName="w-[700px]"
-          overlayInnerStyle={{width: 700, height: 300, overflowY: "scroll"}}
+          classNames={{root: "w-[700px]"}}
+          styles={{container: {width: 700, height: 300, overflowY: "scroll"}}}
           content={content}
           title={
             <CheckableTag checked={activeTag === undefined} onChange={() => onCheckableTag()}>
@@ -174,7 +174,7 @@ const Video = () => {
           image={empty}
           description="暂无视频"></Empty>
       ) : (
-        <Spin spinning={loading} tip="Loading...">
+        <Spin spinning={loading} description="Loading...">
           <VirtualList
             onScroll={onScroll}
             itemKey="key"

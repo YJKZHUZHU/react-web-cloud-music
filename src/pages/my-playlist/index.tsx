@@ -80,7 +80,7 @@ export default function () {
     )
   }
   return (
-    <Spin spinning={songListLoading} tip="Loading...">
+    <Spin spinning={songListLoading} description="Loading...">
       <Flex flex={1} vertical gap={24}>
         <Flex flex={1} vertical gap={12} className=" bg-[#ffffff] rounded-[20px] p-[16px]">
           <span>创建的歌单</span>

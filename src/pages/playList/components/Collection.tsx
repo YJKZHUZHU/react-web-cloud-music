@@ -51,7 +51,7 @@ const Collection = (props: Props) => {
   }
 
   return (
-    <Spin spinning={loading} tip="Loading..." delay={500}>
+    <Spin spinning={loading} description="Loading..." delay={500}>
       <Flex vertical gap={24} className=" mt-[16px]">
         <Flex wrap="wrap" gap={16}>
           {list.map((item) => {

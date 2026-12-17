@@ -291,7 +291,7 @@ const Footer = memo((props: Props) => {
 
         <div className="flex-1 flex items-center gap-[16px] justify-end">
           <Tooltip
-            overlayInnerStyle={{color: "#000000"}}
+            styles={{container: {color: "#000000"}}}
             color="#ffffff"
             placement="top"
             title={modeTip}
@@ -321,10 +321,12 @@ const Footer = memo((props: Props) => {
             词
           </span>
           <Tooltip
-            overlayInnerStyle={{
-              color: "#000000",
-              paddingLeft: 0,
-              paddingRight: 0
+            styles={{
+              container: {
+                color: "#000000",
+                paddingLeft: 0,
+                paddingRight: 0
+              }
             }}
             color="#ffffff"
             placement="top"

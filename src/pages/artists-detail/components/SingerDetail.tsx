@@ -39,7 +39,7 @@ const SingerDetail = (props: Props) => {
   }
 
   return (
-    <Spin spinning={loading} tip="Loading...">
+    <Spin spinning={loading} description="Loading...">
       <Flex style={{minHeight: virtualListHeight}} className="" vertical gap={32}>
         <Flex vertical gap={18}>
           <span className="text-[#272728] font-bold">{name}简介</span>

@@ -4,25 +4,16 @@ import React, {useState} from "react"
 import {Tabs} from "antd"
 import List from "./components/List"
 
-const {TabPane} = Tabs
-
 const SingerList = () => {
   const [key, setKey] = useState("china")
+  const items = [
+    {key: "china", label: "中国", children: <List type={1} />},
+    {key: "europeAndAmerica", label: "欧美", children: <List type={2} />},
+    {key: "Korea", label: "韩国", children: <List type={3} />},
+    {key: "Japan", label: "日本", children: <List type={4} />}
+  ]
   return (
-    <Tabs activeKey={key} onChange={(key) => setKey(key)} style={{width:'100%'}}>
-      <TabPane tab="中国" key="china">
-        <List type={1} />
-      </TabPane>
-      <TabPane tab="欧美" key="europeAndAmerica">
-        <List type={2} />
-      </TabPane>
-      <TabPane tab="韩国" key="Korea">
-        <List type={3} />
-      </TabPane>
-      <TabPane tab="日本" key="Japan">
-        <List type={4} />
-      </TabPane>
-    </Tabs>
+    <Tabs activeKey={key} onChange={(key) => setKey(key)} items={items} style={{width:'100%'}} />
   )
 }
 

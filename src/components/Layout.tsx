@@ -15,7 +15,7 @@ const Layout: FC<Props> = (props) => {
   const virtualListHeight = useVirtualListHeight()
 
   return (
-    <Spin delay={200} className=" flex-1" spinning={loading} tip="Loading...">
+    <Spin delay={200} className=" flex-1" spinning={loading} description="Loading...">
       <Flex
         style={{minHeight: virtualListHeight}}
         flex={1}

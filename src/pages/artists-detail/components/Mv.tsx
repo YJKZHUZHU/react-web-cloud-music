@@ -62,7 +62,7 @@ const Mv = (props: Props) => {
   const wrapList = Utils.chunkArray(list, 5)
 
   return (
-    <Spin spinning={loading} tip="Loading...">
+    <Spin spinning={loading} description="Loading...">
       <VirtualList
         onScroll={onScroll}
         itemKey="key"

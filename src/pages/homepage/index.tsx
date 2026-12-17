@@ -213,14 +213,14 @@ export default function () {
       </Flex>
       <Flex flex={1} vertical gap={12} className=" bg-[#ffffff] rounded-[20px] p-[16px]">
         <span>{isMySelf ? "我创建的歌单" : "歌单"}</span>
-        <Spin spinning={playListLoading} tip="Loading">
+        <Spin spinning={playListLoading} description="Loading">
           {renderList(useCreatorSongList)}
         </Spin>
       </Flex>
 
       <Flex flex={1} vertical gap={12} className=" bg-[#ffffff] rounded-[20px] p-[16px]">
         <span>{isMySelf ? "我收藏的歌单" : "收藏"}</span>
-        <Spin spinning={playListLoading} tip="Loading">
+        <Spin spinning={playListLoading} description="Loading">
           {renderList(useFavoriteSongList)}
         </Spin>
       </Flex>

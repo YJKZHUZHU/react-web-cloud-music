@@ -99,7 +99,7 @@ const PagehotCommentList = () => {
           description="暂无热门评论"
         />
       ) : (
-        <Spin spinning={loading} delay={500} tip="Loading...">
+        <Spin spinning={loading} delay={500} description="Loading...">
           <VirtualList
             fullHeight
             height={virtualHeight}

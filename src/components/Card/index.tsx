@@ -19,7 +19,7 @@ const MusicCard = () => {
   return (
     <Card
       className={styles._card}
-      bordered={false}
+      variant="borderless"
       style={{width: 240}}
       cover={
         <>
