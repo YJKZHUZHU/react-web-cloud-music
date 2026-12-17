@@ -18,7 +18,7 @@ const User = (props: ComponentProps<IUserItem>) => {
       return <span className="text-[#919191]">网易音乐人</span>
     }
     if (item.signature) {
-      return <HighlightText content={item.signature} pattern={new RegExp(keywords!, "g")} />
+      return <HighlightText content={item.signature} pattern={keywords!} />
     }
     return null
   }
@@ -66,7 +66,7 @@ const User = (props: ComponentProps<IUserItem>) => {
             </div>
 
             <Flex align="center" gap={8} flex={1}>
-              <HighlightText content={item.nickname} pattern={new RegExp(keywords!, "g")} />
+              <HighlightText content={item.nickname} pattern={keywords!} />
               <img src={isMan ? man : woman} className="w-[12px] h-[12px]" alt="" />
             </Flex>
             {renderIdentity(item)}

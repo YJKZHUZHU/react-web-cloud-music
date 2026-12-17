@@ -1,6 +1,7 @@
 /** @format */
 
 import {useEffect, useState} from "react"
+import {throttle} from "lodash-es"
 
 const useVirtualListHeight = (extraHeight: number = 0, selector: string = "#_contentContainer") => {
   const [virtualHeight, setVirtualHeight] = useState(0)
@@ -25,24 +26,26 @@ const useVirtualListHeight = (extraHeight: number = 0, selector: string = "#_con
       const heightWithoutPaddingAndBorder =
         rect.height - paddingTop - paddingBottom - borderTopWidth - borderBottomWidth - extraHeight
 
-      console.log("容器高度", heightWithoutPaddingAndBorder)
       return heightWithoutPaddingAndBorder
     }
     return 0
   }
+
   useEffect(() => {
-    const height = getHeight()
-    setVirtualHeight(height)
+    const update = () => setVirtualHeight(getHeight())
+    update()
 
-    window.addEventListener("resize", () => {
-      const height = getHeight()
-      setVirtualHeight(height)
-    })
+    // 必须用同一个函数引用注册和移除，否则监听器永远不会被清理。
+    // 原实现是 `return window.removeEventListener(...)`：立即调用了一个新函数，
+    // 既没移除任何东西，effect 的 cleanup 也变成了 undefined。
+    const onResize = throttle(update, 150)
+    window.addEventListener("resize", onResize)
 
-    return window.removeEventListener("resize", () => {
-      console.log("移除监听")
-    })
-  }, [])
+    return () => {
+      onResize.cancel()
+      window.removeEventListener("resize", onResize)
+    }
+  }, [extraHeight, selector])
 
   return virtualHeight
 }

@@ -1,6 +1,6 @@
 /** @format */
 
-import {useEffect, useRef} from "react"
+import {useEffect, useRef, memo} from "react"
 import {history} from "@umijs/max"
 import classnames from "classnames"
 import {Flex, Spin} from "antd"
@@ -33,9 +33,73 @@ import {BScrollConstructor} from "@better-scroll/core/dist/types/BScroll"
 BScroll.use(ScrollBar)
 BScroll.use(MouseWheel)
 
+/**
+ * ripple.js（76.8KB）原先挂在 .umirc 的 `scripts` 上，每个页面（含登录页）都要下载解析，
+ * 但只有这里用得到。改为随本组件动态注入——本组件本身已是懒挂载，两者叠加后
+ * 只有真正打开过播放面板的用户才会付出这份开销。
+ */
+let rippleLoader: Promise<void> | null = null
+
+const loadRipple = () => {
+  if (typeof window !== "undefined" && window.Ripple) return Promise.resolve()
+  if (!rippleLoader) {
+    rippleLoader = new Promise<void>((resolve, reject) => {
+      const el = document.createElement("script")
+      el.src = "/ripple.js"
+      el.async = true
+      el.onload = () => resolve()
+      el.onerror = () => {
+        // 加载失败要清空缓存，否则后续永远拿不到 Ripple
+        rippleLoader = null
+        reject(new Error("ripple.js 加载失败"))
+      }
+      document.body.appendChild(el)
+    })
+  }
+  return rippleLoader
+}
+
 interface Props {
   className?: string
 }
+
+interface LyricListProps {
+  lyric: Map<number, string[]>
+  activeLyric?: string
+}
+
+/**
+ * 歌词列表。
+ *
+ * PlayerLayout 订阅了 songObj / simiSongList / simiPlayList / loading / isPlay 等
+ * 十几个字段，任一变化都会重渲染整棵子树；而歌词通常上百行，原先每次都要
+ * `[...lyric.values()].map` 重建上百个 span 元素。
+ * 抽成 memo 子组件后，只有「歌词本身换了歌」或「当前行变了」才重渲染这块。
+ * DOM 结构与原来保持一致，BScroll 的 #_lyricScroll 容器不受影响。
+ */
+const LyricList = memo(({lyric, activeLyric}: LyricListProps) => {
+  return (
+    <Flex vertical gap={14} align="center" className=" pt-[10px] pb-[20px] ">
+      {[...(lyric?.values() ?? [])].map(([time, text], index: number) => {
+        const active = text === activeLyric
+        return (
+          <span
+            key={`${index}_${time}`}
+            className={classnames(
+              "text-[14px]",
+              {
+                _activeLyric: active
+              },
+              active && "text-[16px] text-[#000101] font-[700]"
+            )}>
+            {text}
+          </span>
+        )
+      })}
+    </Flex>
+  )
+})
+LyricList.displayName = "LyricList"
 
 const PlayerLayout = (props: Props) => {
   const {className} = props
@@ -68,13 +132,28 @@ const PlayerLayout = (props: Props) => {
     history.push(`/playList/${item.id}`)
   }
 
+  // ripple 脚本异步到位，用 ref 存最新的封面与播放态，创建完成后补一次，避免首帧丢封面/不动效
+  const bgRef = useRef<string>("")
+  const isPlayRef = useRef(false)
+
+  const applyRippleCover = () => {
+    if (!rippleRef.current || !bgRef.current) return
+    rippleRef.current.setCover(`${bgRef.current}?param=400y400`)
+    rippleRef.current.cancelAnimate()
+  }
+
   const initRipple = () => {
-    if (!rippleRef.current) {
-      rippleRef.current = new window.Ripple(
-        "#ripple",
-        Object.assign({cover: "/", rippleColor: "#ffffff"})
-      )
-    }
+    loadRipple()
+      .then(() => {
+        if (rippleRef.current) return
+        rippleRef.current = new window.Ripple(
+          "#ripple",
+          Object.assign({cover: "/", rippleColor: "#ffffff"})
+        )
+        applyRippleCover()
+        if (isPlayRef.current) rippleRef.current.animate()
+      })
+      .catch((error) => console.log("error", error))
   }
 
   const initBScroll = () => {
@@ -89,7 +168,6 @@ const PlayerLayout = (props: Props) => {
         dblclick: true,
         click: true
       })
-      console.log("lyricScrollRef", lyricScrollRef)
     }
   }
 
@@ -101,16 +179,15 @@ const PlayerLayout = (props: Props) => {
   }, [])
 
   useEffect(() => {
-    if (rippleRef.current) {
-      rippleRef.current.setCover(`${songObj.backgroundImg!}?param=400y400`)
-      rippleRef.current.cancelAnimate()
-    }
+    bgRef.current = songObj.backgroundImg ?? ""
+    applyRippleCover()
     if (lyricScrollRef.current) {
       lyricScrollRef.current.refresh()
     }
   }, [songObj.backgroundImg])
 
   useEffect(() => {
+    isPlayRef.current = isPlay
     if (rippleRef.current) {
       isPlay ? rippleRef.current.animate() : rippleRef.current.cancelAnimate()
     }
@@ -121,7 +198,7 @@ const PlayerLayout = (props: Props) => {
       gap={24}
       vertical
       className={classnames(
-        "pb-[20px] fixed top-[60px] bottom-[75px] left-0 right-0 px-[24px] bg-[#f9f9f9] z-[1000] overflow-x-hidden overflow-y-scroll transition-transform ",
+        "pb-[20px] fixed top-[60px] bottom-[75px] left-0 right-0 px-[24px] bg-[var(--surface-2)] glass-surface z-[1000] overflow-x-hidden overflow-y-scroll transition-transform ",
         showPlayer ? "transform-none" : "translate-y-[120%]",
         className
       )}>
@@ -150,24 +227,7 @@ const PlayerLayout = (props: Props) => {
           <Artists className=" self-center " data={songObj.singerArr!} />
 
           <div id="_lyricScroll" className="playerWrapper overflow-hidden relative h-[280px]">
-            <Flex vertical gap={14} align="center" className=" pt-[10px] pb-[20px] ">
-              {[...lyric.values()].map(([time, text], index: number) => {
-                const active = text === activeLyric
-                return (
-                  <span
-                    key={`${index}_${time}`}
-                    className={classnames(
-                      "text-[14px]",
-                      {
-                        _activeLyric: active
-                      },
-                      active && "text-[16px] text-[#000101] font-[700]"
-                    )}>
-                    {text}
-                  </span>
-                )
-              })}
-            </Flex>
+            <LyricList lyric={lyric} activeLyric={activeLyric} />
           </div>
         </Flex>
         <Flex vertical gap={24} className="pt-[50px] w-[400px]">

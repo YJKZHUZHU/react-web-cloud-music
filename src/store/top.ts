@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { createJSONStorage, devtools, persist } from "zustand/middleware";
+import { useShallow } from "zustand/react/shallow";
 import { toplist, toplistDetail, playlistDetail } from '@/api/top'
 import { IResp } from "@/help/server";
 import { IPlaylistDetails, Playlist } from "@/types/playlistDetails";
@@ -405,7 +406,17 @@ export const useTop = create<Props & Actions>()(
       }),
       {
         name: "topStore",
-        storage: createJSONStorage(() => localStorage) // (optional) by default, 'localStorage' is used
+        storage: createJSONStorage(() => localStorage),
+        // 只持久化数据：loading 类瞬时态落盘后，若刷新瞬间请求还在飞，
+        // 重载就会拿到 loading:true 且再没人复位 → 页面永远转圈
+        partialize: (state) => ({
+          topList: state.topList,
+          officialList: state.officialList,
+          artistToplist: state.artistToplist,
+          topListContent: state.topListContent,
+          detailArtistToplist: state.detailArtistToplist,
+          rewardToplist: state.rewardToplist
+        })
       }
     ),
     {
@@ -419,4 +430,11 @@ export const useGetTopListContent = () => useTop((state) => state.getTopListCont
 export const useInit = () => useTop((state) => state.init)
 
 export const useOfficialList = () => useTop((state) => state.officialList)
-export const useGlobalList = () => useTop((state) => state.topListContent.filter(item => !['S', 'N', "O", 'H'].includes(item.ToplistType)))
+export const useGlobalList = () =>
+  useTop(
+    useShallow((state) =>
+      (state.topListContent ?? []).filter(
+        (item) => !["S", "N", "O", "H"].includes(item.ToplistType)
+      )
+    )
+  )

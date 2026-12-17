@@ -11,6 +11,8 @@ interface Props {
   data: {
     [key: number]: IPlaylistDetails
   } | null
+  /** 缓存的插入顺序队列，用于 LRU 淘汰（整数键对象会被引擎按数值升序重排，不能当顺序用） */
+  cacheKeys: number[]
   likelist: number[]
   loading: boolean
   likeLoading: boolean
@@ -25,8 +27,11 @@ interface Actions {
   setLike: (data: {id: number | string; like: boolean}, id?: number | string) => void
 }
 
+const CACHE_LIMIT = 10
+
 const initialState: Props = {
   data: null,
+  cacheKeys: [],
   likelist: [],
   loading: false,
   likeLoading: false
@@ -70,39 +75,63 @@ export const usePlaylistDetail = create<Props & Actions>()(
             // if (detail) return detail
 
             set({loading: true}, false, "loading")
-            const result = get().data
             const res = await playlistDetail({id})
-            set({loading: false, data: {...result, [id]: res.data}}, false, "更新歌单详情")
-            const keys = get().data ? Object.keys(get().data!) : []
-            if (keys.length > 10) {
-              const lastKey = keys.at(-1)
-              const copy = JSON.parse(JSON.stringify(get().data))
-              delete copy?.[Number(lastKey)]
-              set({data: copy}, false, "超过十个删除最后一个")
+
+            const nextData = {...get().data, [id]: res.data}
+            // 老用户 localStorage 里可能还没有 cacheKeys，用当前 data 的键补种，避免 undefined 上调 filter
+            const prevKeys = get().cacheKeys ?? Object.keys(get().data ?? {}).map(Number)
+            let nextKeys = [...prevKeys.filter((key) => key !== id), id]
+            if (nextKeys.length > CACHE_LIMIT) {
+              const [oldest, ...rest] = nextKeys
+              delete nextData[oldest]
+              nextKeys = rest
             }
-            // return res.data
+
+            set(
+              {loading: false, data: nextData, cacheKeys: nextKeys},
+              false,
+              "更新歌单详情"
+            )
           } catch (error) {
-            set({loading: true}, false, "loading")
+            // 原来是 set({loading: true})——一次请求失败后 useLoading() 恒真，页面永久转圈
+            set({loading: false}, false, "loading")
             console.log("error", error)
           }
         },
         updateDetail(key, data) {
           const result = get().data
+          const prevKeys = get().cacheKeys ?? []
+          const nextKeys = [...prevKeys.filter((item) => item !== key), key]
           if (!result) {
-            set({data: {[key]: data}})
+            set({data: {[key]: data}, cacheKeys: nextKeys})
           } else {
             set({
               data: {
                 ...result,
                 [key]: data
-              }
+              },
+              cacheKeys: nextKeys
             })
           }
         }
       }),
       {
         name: "playlistDetailStore",
-        storage: createJSONStorage(() => localStorage) // (optional) by default, 'localStorage' is used
+        storage: createJSONStorage(() => localStorage),
+        // 只持久化业务数据：loading / likeLoading 落盘会让「刷新前请求还在飞」
+        // 变成「刷新后 spinner 恒真」
+        partialize: (state) => ({
+          data: state.data,
+          cacheKeys: state.cacheKeys,
+          likelist: state.likelist
+        }),
+        merge: (persistedState: any, currentState) => {
+          const merged = {...currentState, ...(persistedState ?? {})}
+          // 兼容旧版持久化数据（没有 cacheKeys 字段）
+          merged.cacheKeys =
+            merged.cacheKeys ?? Object.keys(merged.data ?? {}).map(Number)
+          return merged
+        }
       }
     ),
     {

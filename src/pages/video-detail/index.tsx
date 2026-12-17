@@ -15,6 +15,7 @@ import {
   PlayerReference,
   PlayToggle
 } from "video-react"
+import "@/styles/video-react.global.scss"
 import empty from "@/assets/empty.png"
 import {
   LeftOutlined,
@@ -88,10 +89,12 @@ const MvDetail: FC = () => {
       const res = await videoUrl({id: vid!, t})
       const r = res.data?.urls.at(0)?.r!
       const url = res.data?.urls.at(0)?.url!
-      setMvUrlInfo({
-        ...mvUrlInfo,
+      // 用函数式更新：`{...mvUrlInfo, ...}` 读的是渲染闭包，
+      // 快速切换清晰度时后一次会覆盖前一次已写入的码率
+      setMvUrlInfo((prev) => ({
+        ...prev,
         [t || r]: url
-      })
+      }))
 
       setBr(t || r)
     } catch (error) {
@@ -156,6 +159,9 @@ const MvDetail: FC = () => {
 
   useEffect(() => {
     if (vid) {
+      // 切换视频时必须清空清晰度缓存：缓存以码率为 key，
+      // 跨视频复用会命中上一条视频的直链（直链会过期），表现为白屏/反复加载
+      setMvUrlInfo(undefined)
       getMvUrl()
       getmvDetail()
     }

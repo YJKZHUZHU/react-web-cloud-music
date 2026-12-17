@@ -109,7 +109,7 @@ const Comment: FC<Props> = (props) => {
             <span className="text-[#262727] text-[16px] font-[600]">精彩评论</span>
             <Flex vertical>
               {hotComment.map((item, index) => (
-                <CommentItem key={index} data={item} />
+                <CommentItem key={item.commentId} data={item} />
               ))}
             </Flex>
             {hasMoreHot && (
@@ -131,7 +131,7 @@ const Comment: FC<Props> = (props) => {
             <span className="text-[#262727] text-[16px] font-[600]">最新评论({total})</span>
             <Flex vertical gap={12}>
               {newCommment.map((item, index) => (
-                <CommentItem key={index} data={item} />
+                <CommentItem key={item.commentId} data={item} />
               ))}
             </Flex>
 

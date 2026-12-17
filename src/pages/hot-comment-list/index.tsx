@@ -22,17 +22,24 @@ const PagehotCommentList = () => {
   const total = useRef(0)
   const before = useRef("")
   const hasMore = useRef(false)
+  const loadingRef = useRef(false)
+  // 切换 id/type 时作废旧响应
+  const reqSeqRef = useRef(0)
   const virtualHeight = useVirtualListHeight(50)
 
   const getHotComment = async () => {
+    if (loadingRef.current) return
+    loadingRef.current = true
+    const seq = ++reqSeqRef.current
+    setLoading(true)
     try {
-      setLoading(true)
       const res = await commentHot({
         id,
         type,
         before: before.current,
         ...pageRef.current
       })
+      if (seq !== reqSeqRef.current) return
       total.current = res.data.total
 
       hasMore.current = res.data.hasMore
@@ -42,15 +49,17 @@ const PagehotCommentList = () => {
       }
 
       if (hasMore.current) {
-        setList(list.concat(res.data.hotComments))
+        setList((prev) => prev.concat(res.data.hotComments))
       } else {
         message.info("到底了")
       }
-
-      setLoading(false)
     } catch (error) {
-      setLoading(false)
-      console.log("error", error)
+      if (seq === reqSeqRef.current) console.log("error", error)
+    } finally {
+      if (seq === reqSeqRef.current) {
+        loadingRef.current = false
+        setLoading(false)
+      }
     }
   }
 
@@ -67,8 +76,17 @@ const PagehotCommentList = () => {
   }
 
   useEffect(() => {
+    // 依赖 id/type：路由只有参数变化时组件不会重新挂载，
+    // 原来的空依赖导致换了歌曲仍显示上一首的热门评论。
+    reqSeqRef.current++
+    loadingRef.current = false
+    pageRef.current.offset = 0
+    total.current = 0
+    before.current = ""
+    hasMore.current = false
+    setList([])
     getHotComment()
-  }, [])
+  }, [id, type])
 
   return (
     <Flex vertical gap={12} className=" bg-[#ffffff] rounded-[20px] p-[16px]" flex={1}>

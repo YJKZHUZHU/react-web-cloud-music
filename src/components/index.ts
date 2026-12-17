@@ -44,6 +44,10 @@ export {default as ImageCard} from "./ImageCard/index"
 
 export {default as Like} from "./Like"
 
+export {default as ThemeSettings} from "./ThemeSettings"
+
+export {ThemeProvider} from "./ThemeProvider"
+
 interface IUser {
   locationInfo: any
   liveInfo: any

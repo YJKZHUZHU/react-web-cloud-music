@@ -44,13 +44,13 @@ const Singer = (props: ComponentProps<MusicArtist>) => {
               width={80}
             />
             <Flex align="center" gap={4} flex={1}>
-              <HighlightText content={item.name} pattern={new RegExp(keywords!, "g")} />
+              <HighlightText content={item.name} pattern={keywords!} />
 
               {alias && (
                 <HighlightText
                   className="text-[#888888]"
                   content={`(${alias})`}
-                  pattern={new RegExp(keywords!, "g")}
+                  pattern={keywords!}
                 />
               )}
             </Flex>

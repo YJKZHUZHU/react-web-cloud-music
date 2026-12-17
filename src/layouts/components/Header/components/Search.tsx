@@ -122,45 +122,45 @@ const Search = () => {
   const renderSong = (item: Song) => {
     return (
       <>
-        <HighlightText content={item.name} pattern={new RegExp(keywords, "g")} />
+        <HighlightText content={item.name} pattern={keywords} />
         {item.alias && Array.isArray(item.alias) && item.alias.length !== 0 && (
           <HighlightText
             className=" text-[#888888] px-[2px]"
             content={`(${item.alias.join()})`}
-            pattern={new RegExp(keywords, "g")}
+            pattern={keywords}
           />
         )}
         {item.transNames && Array.isArray(item.transNames) && item.transNames.length !== 0 && (
           <HighlightText
             className=" text-[#888888] px-[2px]"
             content={`(${item.transNames.join()})`}
-            pattern={new RegExp(keywords, "g")}
+            pattern={keywords}
           />
         )}
         <span>-</span>
         <HighlightText
           className=" line-clamp-1 flex-1"
           content={item.artists?.map((d) => d.name).join()}
-          pattern={new RegExp(keywords, "g")}
+          pattern={keywords}
         />
       </>
     )
   }
 
   const renderArtist = (item: Artist) => {
-    return <HighlightText content={item?.name} pattern={new RegExp(keywords, "g")} />
+    return <HighlightText content={item?.name} pattern={keywords} />
   }
   const renderAlbum = (item: Album) => {
     return (
       <>
-        <HighlightText content={item?.name} pattern={new RegExp(keywords, "g")} />
+        <HighlightText content={item?.name} pattern={keywords} />
         <span>-</span>
-        <HighlightText content={item.artist?.name} pattern={new RegExp(keywords, "g")} />
+        <HighlightText content={item.artist?.name} pattern={keywords} />
       </>
     )
   }
   const renderPlaylist = (item: Playlist) => {
-    return <HighlightText content={item?.name} pattern={new RegExp(keywords, "g")} />
+    return <HighlightText content={item?.name} pattern={keywords} />
   }
 
   const renderTopList = () => {
@@ -241,7 +241,7 @@ const Search = () => {
   const renderSearchList = () => {
     return (
       <Flex vertical gap={12} className="px-[12px]">
-        <HighlightText content={`搜“${keywords}”相关的结果`} pattern={new RegExp(keywords, "g")} />
+        <HighlightText content={`搜“${keywords}”相关的结果`} pattern={keywords} />
         <Flex vertical gap={12}>
           {suggestList.map((item) => {
             return (

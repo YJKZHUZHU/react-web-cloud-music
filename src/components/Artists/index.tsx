@@ -106,8 +106,8 @@ const Artists: FC<Props> = (props) => {
     splitColor = "#515252"
   } = props
 
-  if (!data || data.length === 0) return null
-
+  // 注意：所有 Hook 必须在提前 return 之前调用，否则 data 由空变有时会抛
+  // "Rendered more hooks than during the previous render" 导致白屏。
   const setShowPlayer = useSetShowPlayer()
 
   const onLink = (e: React.MouseEvent<HTMLElement, MouseEvent>, item: IItem) => {
@@ -124,8 +124,11 @@ const Artists: FC<Props> = (props) => {
   const containerRef = useRef<HTMLElement | null>(null)
 
   const maxData = useMemo(() => {
-    return data.slice(0, max)
+    return data?.slice(0, max) ?? []
   }, [max, data])
+
+  if (!data || data.length === 0) return null
+
 
   // const showEllipsis = useMemo(() => {
   //   return maxData.length !== data.length

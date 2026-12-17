@@ -14,11 +14,16 @@ const Image = (props: Props) => {
   const {src, size = false, multiple = 2, placeholder, className, ...rest} = props
   return (
     <AntImage
-      style={{}}
-      placeholder
       src={compressImg(src!, size, multiple)}
       preview={false}
       fallback={fallback}
+      // 挂载即请求全图是列表页流量的主要来源之一
+      loading="lazy"
+      decoding="async"
+      // 注意：rc-image 内部判定是 placeholder && placeholder !== true，
+      // 之前这里写死裸 `placeholder`（true）等于完全没启用占位；
+      // 现在透传调用方传入的占位节点，未传则不渲染占位
+      placeholder={placeholder}
       className={classNames("object-cover", className)}
       {...rest}
     />

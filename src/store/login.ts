@@ -13,6 +13,7 @@ interface Props {
 
 interface Actions {
   update: (obj: Partial<Props>) => void
+  reset: () => void
 }
 
 const initialState = {
@@ -31,6 +32,8 @@ export const useLoginStore = create<Props & Actions>()(
       (set, get) => ({
         ...initialState,
         update: (obj) => set({ ...get(), ...obj }, false, "更新登录信息"),
+        // 登录失效 / 退出登录时调用，避免把上一个用户的账号密码残留下来
+        reset: () => set({ ...initialState }, false, "重置登录信息"),
       }),
       {
         name: "loginStore",

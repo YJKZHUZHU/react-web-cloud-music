@@ -1,5 +1,15 @@
 {
   "private": true,
+  "sideEffects": [
+    "*.css",
+    "*.scss",
+    "*.less",
+    "./src/global.ts",
+    "./src/app.ts",
+    "./src/loading.tsx",
+    "./src/.umi/**",
+    "./src/.umi-production/**"
+  ],
   "scripts": {
     "build": "max build",
     "postinstall": "max setup",
@@ -49,7 +59,7 @@
     "@types/video-react": "^0.15.6",
     "@typescript-eslint/eslint-plugin": "^3.0.2",
     "@typescript-eslint/parser": "^3.2.0",
-    "@umijs/max": "^4.2.3",
+    "@umijs/max": "^4.7.46",
     "autoprefixer": "^9.7.4",
     "babel-eslint": "^9.0.0",
     "babel-plugin-transform-remove-console": "^6.9.4",
@@ -68,11 +78,11 @@
     "less-vars-to-js": "^1.3.0",
     "lint-staged": "^13",
     "postcss-plugin-px2rem": "^0.8.1",
+    "prettier": "^2",
     "react-test-renderer": "^16.7.0",
     "tailwindcss": "^3",
     "tslint": "^6.1.2",
-    "typescript": "^5",
-    "prettier": "^2"
+    "typescript": "^5"
   },
   "engines": {
     "node": ">=10.13.0"

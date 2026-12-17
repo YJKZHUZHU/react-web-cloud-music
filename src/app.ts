@@ -1,17 +1,28 @@
 /** @format */
 
 import {history, RequestConfig, RuntimeConfig, RuntimeAntdConfig, matchRoutes} from "@umijs/max"
+import React from "react"
 import {message} from "antd"
 import Nprogress from "nprogress"
 import "nprogress/nprogress.css"
 import qs from "qs"
-import {useHistoryStore, historyList, unsub, unsub2} from "@/store/history"
+import {useHistoryStore, pushHistory} from "@/store/history"
+import {useLoginStore} from "@/store/login"
 import zh_cn from "antd/lib/locale/zh_CN"
-import {login} from "./help/cache"
+import {ThemeProvider} from "@/components/ThemeProvider"
+import {login, removeLoginCache} from "./help/cache"
 
 Nprogress.configure({
   showSpinner: false
 })
+
+/**
+ * 主题设置根容器：把 ThemeProvider（zustand store → DOM 变量 + antd ConfigProvider）
+ * 包在整个应用外层，登录页与全部业务页面共享同一主题状态。
+ */
+export function rootContainer(container: React.ReactNode) {
+  return React.createElement(ThemeProvider, null, container)
+}
 
 interface IRouteChangeParams {
   routes: any[]
@@ -33,16 +44,9 @@ export function onRouteChange({location, clientRoutes, ...rest}: IRouteChangePar
   if (location.pathname === "/") {
     history.replace("/personal-recommendation")
   }
-  // if (
-  //   useHistoryStore.getState().historyList.find((item) => item.pathname === location.pathname) ===
-  //   undefined
-  // ) {
-  //   useHistoryStore.setState({historyList: [...useHistoryStore.getState().historyList, location]})
-  // }
-  useHistoryStore.setState({historyList: [...useHistoryStore.getState().historyList, location]})
-
-  unsub2()
-  // unsub()
+  useHistoryStore.setState({
+    historyList: pushHistory(useHistoryStore.getState().historyList, location)
+  })
 
   const route = matchRoutes(clientRoutes, location.pathname)?.pop()?.route! as any
   if (route) {
@@ -50,17 +54,40 @@ export function onRouteChange({location, clientRoutes, ...rest}: IRouteChangePar
   }
 }
 
-const errorHandler = (error: any) => {
-  const code = [301, 400, 404, 405, 302, 503]
-  const {response = {}, data} = error
-  const {status} = response
-  //此时表示未登录
-  if (code.includes(status)) {
-    localStorage.clear()
+/**
+ * 登录失效的判定信号。
+ * 注意：原实现把 [400, 404, 405, 503] 也当成「未登录」，并直接 localStorage.clear()，
+ * 于是任何一个接口路径写错 / 参数不合法 / 上游临时不可用，都会清空用户全部本地数据
+ * （播放设置、主题、播放历史、歌单缓存）并踢到登录页。这里只保留登录相关的信号。
+ */
+const AUTH_FAIL_HTTP_STATUS = [301, 302, 401]
+const AUTH_FAIL_BIZ_CODES = [-460]
+
+const handleAuthFail = () => {
+  // 精确清除登录凭证，而不是 localStorage.clear() 把无关数据一起清掉
+  removeLoginCache()
+  useLoginStore.getState().reset()
+  message.info("登录已失效，请重新登录")
+  if (history.location.pathname !== "/login") {
     history.push("/login")
-    // return data
-    return
   }
+}
+
+const errorHandler = (error: any) => {
+  Nprogress.done()
+  const {response, data} = error ?? {}
+  const status = response?.status
+  const bizCode = data?.code ?? data?.data?.code
+
+  if (
+    AUTH_FAIL_HTTP_STATUS.includes(status) ||
+    AUTH_FAIL_BIZ_CODES.includes(bizCode)
+  ) {
+    handleAuthFail()
+  }
+
+  // 统一 reject：原实现对未登录返回 undefined（调用方拿到 undefined 后再取 .data 抛 TypeError），
+  // 对 302 更是 `return new Promise(() => {})`——永不 resolve，调用方 await 卡死、loading 永不关闭。
   return Promise.reject(error)
 }
 
@@ -82,6 +109,7 @@ export const request: RequestConfig = {
       let obj = Object.create(null)
       if (!cache) {
         obj.timestamp = Date.now()
+        obj.randomCNIP = true
       }
       if (queryString) {
         obj = {
@@ -102,13 +130,9 @@ export const request: RequestConfig = {
     (response: any) => {
       // console.log('response===', response.config.url, response)
       Nprogress.done()
-      if (response.status === 301) {
-        message.info("登录可以体验更多功能哦！")
-        history.push("/login")
-      }
-      if (response.status === 302) {
-        return new Promise(() => {})
-      }
+      // 301/302 的登录失效统一交给 errorHandler 处理：
+      // 原先这里 302 分支 `return new Promise(() => {})` 永不 resolve，
+      // 调用方 await 会永久挂起、loading 条永远不关。
       if (response.config.headers?.format) {
         const code = response.data.code || response.data?.data?.code
         const data = response.data || response.data?.data

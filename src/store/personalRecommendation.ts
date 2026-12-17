@@ -1,5 +1,6 @@
 import { create } from "zustand"
 import { persist, createJSONStorage, devtools } from "zustand/middleware"
+import { useShallow } from "zustand/react/shallow"
 import { banner, recommendResource, newSong, privateContent, mv } from '@/api/personalRecommendation'
 
 export enum EnumTargetType {
@@ -409,11 +410,15 @@ export const usePersonalRecommendation = create<Props & Actions>()(
         init: async () => {
           try {
             set({ loading: true }, false, 'loading')
-            await get().getBanner()
-            await get().getRecommendResource()
-            await get().getNewsong()
-            await get().getPrivateContent()
-            await get().getMv()
+            // 原来 5 个 await 串行，首屏 TTI = 5 个 RTT 之和；
+            // 各 getter 内部已自带 try/catch，这里并发不会互相拖垮
+            await Promise.all([
+              get().getBanner(),
+              get().getRecommendResource(),
+              get().getNewsong(),
+              get().getPrivateContent(),
+              get().getMv()
+            ])
             set({ loading: false }, false, 'loading')
 
           } catch (error) {
@@ -425,7 +430,15 @@ export const usePersonalRecommendation = create<Props & Actions>()(
       }),
       {
         name: "personalRecommendationStore",
-        storage: createJSONStorage(() => localStorage), // (optional) by default, 'localStorage' is used
+        storage: createJSONStorage(() => localStorage),
+        // 首页有 6 块数据 + 6 个 loading 标记，只持久化数据部分
+        partialize: (state) => ({
+          banner: state.banner,
+          recommendResource: state.recommendResource,
+          privateContent: state.privateContent,
+          newSong: state.newSong,
+          mv: state.mv
+        }),
       }
     ),
     {
@@ -444,7 +457,8 @@ export const useRecommendResource = () => usePersonalRecommendation((state) => s
 
 export const useRecommendResourceLoading = () => usePersonalRecommendation((state) => state.recommendResourceLoading)
 
-export const useNewSong = () => usePersonalRecommendation((state) => state.newSong.slice(0, 5))
+export const useNewSong = () =>
+  usePersonalRecommendation(useShallow((state) => state.newSong.slice(0, 5)))
 export const useNewSongLoading = () => usePersonalRecommendation((state) => state.newSongLoading)
 
 

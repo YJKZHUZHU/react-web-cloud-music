@@ -2,8 +2,12 @@
 
 @import "src/theme/utils";
 @import "src/theme/variables";
-@import "~video-react/styles/scss/video-react";
-@import "../public/iconfont/iconfont.css";
+@import "src/theme/tokens";
+// video-react 样式与 iconfont 已从全局移除：
+// - video-react 只在 video-detail / mv-detail 两个页面用到，改由页面侧 bare import，随异步 chunk 出 CSS
+// - iconfont 全仓 0 引用（图标统一走 @ant-design/icons），内联的 base64 字体属纯浪费
+// 注意：新增全局第三方样式请建 xxx.global.scss 并用 `import "./x.global.scss"`（无绑定名）引入，
+// umi 的 autoCSSModules 只给带绑定名的样式导入加 ?modules，bare import 才不会被 hash 类名。
 
 html,
 body,

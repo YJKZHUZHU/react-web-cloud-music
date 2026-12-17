@@ -3,9 +3,10 @@
 import {FC, useEffect, useState} from "react"
 import {history, useLocation} from "@umijs/max"
 import {UserContent, Search, AddSongList} from "./components"
+import ThemeSettings from "@/components/ThemeSettings"
 import classNames from "classnames"
 import home from "@/assets/home.png"
-import {unsub2, useHistoryStore} from "@/store/history"
+import {useHistoryStore} from "@/store/history"
 import {useShowPlayer, useSetShowPlayer} from "@/store/player"
 import styles from "./index.scss"
 import {Flex} from "antd"
@@ -18,7 +19,7 @@ const Header: FC = ({children}) => {
   const setShowPlayer = useSetShowPlayer()
 
   return (
-    <header className={classNames("flex bg-[#ffffff] h-[60px]")}>
+    <header className={classNames("relative flex bg-[var(--surface)] glass-surface h-[60px]")}>
       <Flex justify="center" align="center" className=" w-[220px] pl-[24px]">
         <img
           alt=""
@@ -89,6 +90,7 @@ const Header: FC = ({children}) => {
       <Flex gap={12} align="center" flex={1} justify="end" className="  pr-[20px]">
         {children}
 
+        <ThemeSettings/>
         <Search />
         <AddSongList />
       </Flex>

@@ -34,6 +34,9 @@ const Dynamic: FC = () => {
   const [loading, setLoading] = useState(false)
   const pageRef = useRef({limit: 30, lasttime: -1})
   const hasMoreRef = useRef(false)
+  const loadingRef = useRef(false)
+  // uid 切换后，上一个用户的在途请求响应必须作废
+  const reqSeqRef = useRef(0)
   const virtualListHeight = useVirtualListHeight(50)
 
   const commentLike = async (info: any, t: number) => {
@@ -60,22 +63,29 @@ const Dynamic: FC = () => {
   }
 
   const getData = async () => {
+    if (loadingRef.current) return
+    loadingRef.current = true
+    const seq = ++reqSeqRef.current
+    setLoading(true)
     try {
-      setLoading(true)
       const res = await userEvent({
         uid: Number(uid),
         ...pageRef.current
       })
+      if (seq !== reqSeqRef.current) return
       pageRef.current.lasttime = res.data.lasttime
       hasMoreRef.current = res.data.more
-      setList([
-        ...list,
+      setList((prev) => [
+        ...prev,
         ...res.data.events?.filter((item) => item.type !== EnumEventType.publishMlog)
       ])
-      setLoading(false)
     } catch (error) {
-      setLoading(false)
-      console.log("error", error)
+      if (seq === reqSeqRef.current) console.log("error", error)
+    } finally {
+      if (seq === reqSeqRef.current) {
+        loadingRef.current = false
+        setLoading(false)
+      }
     }
   }
 
@@ -92,11 +102,18 @@ const Dynamic: FC = () => {
   }
 
   useEffect(() => {
-    uid && getData()
+    if (!uid) return
+    // 切换用户：作废旧请求 + 重置游标与列表
+    reqSeqRef.current++
+    loadingRef.current = false
+    pageRef.current.lasttime = -1
+    hasMoreRef.current = false
+    setList([])
+    getData()
   }, [uid])
 
   const renderMv = (item: IEventItem) => {
-    const info = JSON.parse(item.json)
+    const info = Utils.itemInfo(item)
     const mv = info.mv
     return (
       <div
@@ -127,7 +144,7 @@ const Dynamic: FC = () => {
   }
 
   const renderItem = (item: IEventItem) => {
-    const info = JSON.parse(item.json)
+    const info = Utils.itemInfo(item)
     const djRadio = info?.djRadio
     const playList = info?.playlist
     const album = info?.album
@@ -299,7 +316,7 @@ const Dynamic: FC = () => {
             styles={{verticalScrollBarThumb: {display: "none"}}}
             height={virtualListHeight}>
             {(item: IEventItem, index) => {
-              const info = JSON.parse(item.json)
+              const info = Utils.itemInfo(item)
               return (
                 <Flex
                   vertical

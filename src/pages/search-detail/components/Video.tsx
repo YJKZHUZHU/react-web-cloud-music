@@ -60,7 +60,7 @@ const Video = (props: ComponentProps<IVideoItem>) => {
                     <HighlightText
                       className=" line-clamp-1"
                       content={item.title}
-                      pattern={new RegExp(keywords, "g")}
+                      pattern={keywords}
                     />
                   </Flex>
                   <Artists data={artists} />

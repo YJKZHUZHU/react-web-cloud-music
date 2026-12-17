@@ -82,6 +82,7 @@ const Album = () => {
           {songList.map((item, index) => {
             return (
               <Flex
+                key={item.id}
                 onClick={() => getSongInfo(item.id)}
                 align="center"
                 gap={12}

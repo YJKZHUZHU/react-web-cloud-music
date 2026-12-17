@@ -1,6 +1,6 @@
 /** @format */
 
-import React, {useState, useEffect} from "react"
+import React, {useState, useEffect, useRef} from "react"
 import {LockOutlined, PhoneOutlined, UserOutlined} from "@ant-design/icons"
 import {Button, Input, message, Form, Row, Col, Tabs, Spin} from "antd"
 import md5 from "md5"
@@ -50,6 +50,27 @@ const Login = () => {
   const [time, setTime] = useState(60)
   const [qrLogin, {toggle: qrToggle}] = useBoolean(false)
   const [visitorLoading, setVisitorLoading] = useBoolean(false)
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
+
+  // 倒数结束：停表并恢复按钮，副作用不放在 setState 的 updater 里
+  // （StrictMode 下 updater 会被双调用，夹带 clearInterval/setFalse 会竞态）
+  useEffect(() => {
+    if (time > 0) return
+    if (timerRef.current) {
+      clearInterval(timerRef.current)
+      timerRef.current = null
+    }
+    setTime(60)
+    setFalse()
+  }, [time])
+
+  // 卸载清理：倒计时途中离开页面时不再留下永久定时器
+  useEffect(
+    () => () => {
+      if (timerRef.current) clearInterval(timerRef.current)
+    },
+    []
+  )
 
   const onFinish = async (values: IFormData) => {
     try {
@@ -57,40 +78,47 @@ const Login = () => {
       toggle(true)
       if (loginType === LoginTypeEnum.CODE) {
         const Ret = await API.checkCaptcha({phone: values.phone, captcha: values.captcha})
-        if (Ret.code === 503) return message.info(Ret.message || "验证码错误")
+        if (Ret.code === 503) {
+          toggle(false)
+          return message.info(Ret.message || "验证码错误")
+        }
         const LoginRet: any = await API.loginByPhone({
           phone: values.phone,
           captcha: values.captcha,
           loading: true
         })
         toggle(false)
-        if (LoginRet.code !== 200) return message.info("密码错误")
+        if (LoginRet.code !== 200) return message.info("验证码错误或已失效")
         setLoginCache(false, true, LoginRet.profile.userId, LoginRet.cookie)
-      }
-      // 邮箱登录
-      if (passwordType === PasswordTypeEnum.EMAIL) {
-        const res: any = await API.loginByEmail({
-          email: values.email,
-          md5_password: md5(values.password),
-          loading: true
-        })
-        toggle(false)
-        if (res.code !== 200) return message.info("账号或密码错误")
-        setLoginCache(false, true, res.profile.userId, res.cookie)
-      }
+      } else {
+        // 邮箱登录
+        if (passwordType === PasswordTypeEnum.EMAIL) {
+          const res: any = await API.loginByEmail({
+            email: values.email,
+            md5_password: md5(values.password),
+            loading: true
+          })
+          toggle(false)
+          if (res.code !== 200) return message.info("账号或密码错误")
+          setLoginCache(false, true, res.profile.userId, res.cookie)
+        }
 
-      // 手机号登录
-      if (passwordType === PasswordTypeEnum.PHONE) {
-        const Ret: any = await API.check({phone: values.phone})
-        if (+Ret.exist === -1) return message.error("先注册网易云账号再来体验哦")
-        const LoginRet: any = await API.loginByPhone({
-          phone: values.phone,
-          md5_password: md5(encodeURIComponent(values.password)),
-          loading: true
-        })
-        toggle(false)
-        if (LoginRet.code !== 200) return message.info("密码错误")
-        LoginRet.setLoginCache(false, true, LoginRet.profile.userId, LoginRet.cookie)
+        // 手机号登录
+        if (passwordType === PasswordTypeEnum.PHONE) {
+          const Ret: any = await API.check({phone: values.phone})
+          if (+Ret.exist === -1) {
+            toggle(false)
+            return message.error("先注册网易云账号再来体验哦")
+          }
+          const LoginRet: any = await API.loginByPhone({
+            phone: values.phone,
+            md5_password: md5(values.password),
+            loading: true
+          })
+          toggle(false)
+          if (LoginRet.code !== 200) return message.info("密码错误")
+          setLoginCache(false, true, LoginRet.profile.userId, LoginRet.cookie)
+        }
       }
 
       message.success("登录成功")
@@ -107,15 +135,12 @@ const Login = () => {
       setTrue()
       const Ret = await API.sentCaptcha({phone: ValidateInfo.phone})
       if (Ret.code !== 200) return message.error(Ret.message || "稍后再试")
-      let timeStop = setInterval(() => {
-        setTime((val) => {
-          if (val <= 0) {
-            clearInterval(timeStop) //清除定时器
-            setTime(60)
-            setFalse()
-          }
-          return val - 1
-        })
+      // 定时器 id 存 ref 并在卸载时清理：原来只在倒数到 0 时 clear，
+      // 倒计时途中离开页面定时器会永久存活，并对已卸载组件 setState
+      clearInterval(timerRef.current ?? undefined)
+      setTime(60)
+      timerRef.current = setInterval(() => {
+        setTime((val) => val - 1)
       }, 1000)
     } catch (error) {
       throw error
@@ -240,6 +265,8 @@ const Login = () => {
         <video
           className="w-[100%] h-[100%] object-cover"
           autoPlay
+          // 缺 muted 时浏览器会拦掉自动播放：雨幕背景不播，却照样按 preload=auto 下载整段视频
+          muted
           playsInline
           loop
           crossOrigin="anonymous"

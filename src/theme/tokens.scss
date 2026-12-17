@@ -1,0 +1,169 @@
+/** @format */
+/* ============================================================================
+ * 主题设置生效层（由 @/help/theme 设置的 html[data-theme] / html[data-glass] /
+ * CSS 变量驱动）。既有页面大量使用 Tailwind 任意值色（bg-[#ffffff] 等），
+ * 这里在深色外观下做「字面量 → token」映射覆盖，避免逐文件改造 300+ 处硬编码色。
+ * ========================================================================== */
+
+:root {
+  /* 主题色（applyThemeToDom 会覆写） */
+  --accent: #169987;
+  --accent2: #3fc7b4;
+  --accent-grad: linear-gradient(135deg, #169987, #3fc7b4);
+
+  /* 圆角（紧凑 / 标准 / 圆润 三档） */
+  --r-s: 6px;
+  --r-m: 10px;
+  --r-l: 14px;
+
+  /* 毛玻璃 */
+  --glass-blur: 34px;
+  --glass-bg: rgba(255, 255, 255, 0.62);
+  --glass-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0) 58%);
+  --glass-edge: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  /* 环境光晕（玻璃面背后要有可模糊的内容，观感才成立） */
+  --amb1: color-mix(in srgb, var(--accent) 15%, transparent);
+  --amb2: rgba(79, 124, 255, 0.14);
+
+  /* 浅色面 */
+  --content-bg: #f2f1f6;
+  --surface: #ffffff;
+  --surface-2: #f9f9f9;
+  --hover-bg: #eeeff0;
+  --text-strong: #262626;
+  --text-brand: #363d62;
+  --text-sub: #888888;
+  --text-mute: #bababd;
+  --border-weak: #f0f0f0;
+}
+
+html[data-theme="dark"] {
+  --content-bg: #16171b;
+  --surface: #1f2024;
+  --surface-2: #26272c;
+  --hover-bg: #2c2d33;
+  --text-strong: #e8e9ee;
+  --text-brand: #dfe1ee;
+  --text-sub: #a0a2ae;
+  --text-mute: #7c7e8a;
+  --border-weak: #2c2d33;
+  --glass-bg: rgba(31, 32, 36, 0.62);
+  --glass-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0) 58%);
+  --glass-edge: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  --amb1: color-mix(in srgb, var(--accent) 26%, transparent);
+  --amb2: rgba(79, 124, 255, 0.2);
+  color-scheme: dark;
+}
+
+/* 环境光晕层：铺在应用最底层，供顶部 / 侧边栏 / 播放条的玻璃面模糊采样 */
+.app-amb {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(72% 52% at 88% -8%, var(--amb1), transparent 62%),
+    radial-gradient(50% 42% at -10% 32%, var(--amb2), transparent 60%),
+    radial-gradient(64% 58% at 2% 110%, var(--amb2), transparent 60%);
+}
+
+/* ---------- 深色外观下的既有着色类映射（只影响 data-theme=dark） ---------- */
+html[data-theme="dark"] {
+  /* 面 */
+  .bg-\[\#ffffff\],
+  .bg-white {
+    background-color: var(--surface) !important;
+  }
+
+  .bg-\[\#F9F9F9\],
+  .bg-\[\#f9f9f9\],
+  .bg-\[\#F2F2F2\],
+  .bg-\[\#F7F9F9\] {
+    background-color: var(--surface-2) !important;
+  }
+
+  .bg-\[\#F2F1F6\] {
+    background-color: var(--content-bg) !important;
+  }
+
+  .bg-\[\#e6e5e6\] {
+    background-color: var(--hover-bg) !important;
+  }
+
+  /* 悬浮面 */
+  .hover\:bg-\[\#EEEFF0\]:hover,
+  .hover\:bg-\[\#E2E2E4\]:hover,
+  .hover\:bg-\[\#ecedee\]:hover,
+  .hover\:bg-\[\#EDEDEF\]:hover,
+  .hover\:bg-\[\#F0F0F1\]:hover {
+    background-color: var(--hover-bg) !important;
+  }
+
+  /* 正文 / 标题字 */
+  .text-\[\#262626\],
+  .text-\[\#262727\],
+  .text-\[\#272728\],
+  .text-\[\#282828\],
+  .text-\[\#262627\],
+  .text-\[\#272828\],
+  .text-\[\#000000\],
+  .text-\[\#333333\],
+  .hover\:text-\[\#000000\]:hover,
+  .hover\:text-\[\#010302\]:hover,
+  .hover\:text-\[\#262626\]:hover {
+    color: var(--text-strong) !important;
+  }
+
+  .text-\[\#363D62\] {
+    color: var(--text-brand) !important;
+  }
+
+  /* 次级字 */
+  .text-\[\#888888\],
+  .text-\[\#878888\],
+  .text-\[\#818182\],
+  .text-\[\#868787\],
+  .text-\[\#535353\],
+  .text-\[\#535454\],
+  .text-\[\#7D829E\] {
+    color: var(--text-sub) !important;
+  }
+
+  .text-\[\#BABABD\],
+  .text-\[\#B0B2B2\],
+  .text-\[\#B2B2B2\],
+  .text-\[\#B0B0B2\] {
+    color: var(--text-mute) !important;
+  }
+
+  /* 链接蓝 */
+  .text-\[\#406A9F\],
+  .hover\:text-\[\#0E43A1\]:hover {
+    color: var(--accent) !important;
+  }
+}
+
+/* ---------- 毛玻璃面：开关打开时对标记了 .glass-surface 的容器生效 ---------- */
+html[data-glass="on"] .glass-surface {
+  background-color: var(--glass-bg) !important;
+  background-image: var(--glass-sheen);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+  box-shadow: var(--glass-edge);
+}
+
+/* 主题/取色变化时给一段颜色过渡（470ms 后由 JS 移除，见 help/theme.ts） */
+body.theme-anim,
+body.theme-anim *,
+body.theme-anim *::before,
+body.theme-anim *::after {
+  transition: background-color 0.38s cubic-bezier(0.32, 0.72, 0, 1),
+    color 0.38s cubic-bezier(0.32, 0.72, 0, 1),
+    border-color 0.38s cubic-bezier(0.32, 0.72, 0, 1),
+    fill 0.38s cubic-bezier(0.32, 0.72, 0, 1),
+    stroke 0.38s cubic-bezier(0.32, 0.72, 0, 1) !important;
+}
+
+/* 强调色滚动条 */
+::-webkit-scrollbar-thumb {
+  background-color: var(--accent) !important;
+}

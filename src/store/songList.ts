@@ -1,5 +1,7 @@
 import { create } from "zustand"
 import { createJSONStorage, devtools, persist } from "zustand/middleware"
+import { useShallow } from "zustand/react/shallow"
+import { useMemo } from "react"
 import { IHighqualityParams, catlist, highquality, highqualityTags } from '@/api/songList'
 
 enum CategoryEnum {
@@ -349,7 +351,8 @@ export const useSongList = create<Props & Actions>()(
           subCatlist: state.subCatlist,
           highqualityTags: state.highqualityTags,
           categories: state.categories,
-          loading: state.loading,
+          // 原先把 loading 也持久化了：刷新后会拿到上一次残留的 loading:true，
+          // 而这次并没有在途请求去复位它，页面会一直转圈
           highquality: state.highquality
         })
       }
@@ -368,7 +371,8 @@ export const useSubCatlist = () => useSongList(state => state.subCatlist)
 
 export const useHighqualityDesc = () => useSongList(state => state.highquality[state.activeTag])
 
-export const useHotTags = () => useSongList(state => state.subCatlist?.filter(item => item.hot))
+export const useHotTags = () =>
+  useSongList(useShallow((state) => state.subCatlist?.filter((item) => item.hot) ?? []))
 
 export const useActiveTag = () => useSongList(state => state.activeTag)
 
@@ -378,32 +382,32 @@ export const useHighqualityTags = () => useSongList(state => state.highqualityTa
 
 export const useGetHighqualityTags = () => useSongList(state => state.getHighqualityTags)
 
-export const useReduceSubCatlist = () => useSongList(state => ([
-  {
-    name: '语种',
-    key: CategoryEnum.language,
-    list: state.subCatlist.filter(item => item.category === CategoryEnum.language)
-  },
-  {
-    name: '情感',
-    key: CategoryEnum.emotion,
-    list: state.subCatlist.filter(item => item.category === CategoryEnum.emotion)
-  },
-  {
-    name: '场景',
-    key: CategoryEnum.scene,
-    list: state.subCatlist.filter(item => item.category === CategoryEnum.scene)
-  },
-  {
-    name: '风格',
-    key: CategoryEnum.style,
-    list: state.subCatlist.filter(item => item.category === CategoryEnum.style)
-  },
-  {
-    name: '主题',
-    key: CategoryEnum.theme,
-    list: state.subCatlist.filter(item => item.category === CategoryEnum.theme)
-  }
-]))
+const SUB_CATLIST_GROUPS: { name: string; key: CategoryEnum }[] = [
+  { name: '语种', key: CategoryEnum.language },
+  { name: '情感', key: CategoryEnum.emotion },
+  { name: '场景', key: CategoryEnum.scene },
+  { name: '风格', key: CategoryEnum.style },
+  { name: '主题', key: CategoryEnum.theme }
+]
+
+/**
+ * 按 category 聚合的标签分组。
+ * 这里不能用 useShallow 优化：selector 每次返回的都是全新对象数组，
+ * 浅比较依然判定为「变了」，store 任意一次 set 都会让订阅方重渲染。
+ * 改为订阅稳定的 subCatlist 引用 + useMemo 派生，只有数据真的变化才重算。
+ */
+export const useReduceSubCatlist = () => {
+  const subCatlist = useSongList((state) => state.subCatlist)
+
+  return useMemo(
+    () =>
+      SUB_CATLIST_GROUPS.map(({ name, key }) => ({
+        name,
+        key,
+        list: subCatlist?.filter((item) => item.category === key) ?? []
+      })),
+    [subCatlist]
+  )
+}
 
 

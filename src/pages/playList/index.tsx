@@ -96,14 +96,15 @@ const PlayList = () => {
 
   const onAdd: MouseEventHandler<HTMLSpanElement> = (e) => {
     e.stopPropagation()
-    let result = playHistory
+    const tracks = playListDetail?.playlist?.tracks ?? []
+    const existedIds = new Set(playHistory.map((item) => item.id))
+    const added = tracks.filter((item) => !existedIds.has(item.id)) as ISongsItem[]
 
-    playListDetail?.playlist?.tracks.forEach((item) => {
-      if (result.find((d) => d.id === item.id) === undefined) {
-        result.push(item as ISongsItem)
-      }
-    })
-    setPlayHistory(result)
+    // 必须生成新数组再 set：原来是对 playHistory 直接 push 后把同一引用 set 回去，
+    // zustand 用 Object.is 判等认为没有变化 → UI 不更新，且已污染 store 内部状态
+    if (added.length !== 0) {
+      setPlayHistory([...playHistory, ...added])
+    }
     setPlayRecordTip("已添加到播放列表")
   }
 
