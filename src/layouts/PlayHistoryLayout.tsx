@@ -30,27 +30,25 @@ const PlayHistoryLayout = () => {
   const setPlayHistory = useSetPlayHistory()
   const getSongInfo = useGetSongInfo()
 
+  // 面板打开时才挂监听；关闭时完全不挂，避免全站每次点击都走一遍 DOM 判断并写 store。
   useEffect(() => {
-    const targetElement = document.getElementById("_PlayHistoryLayout")!
-    const ignoreElement = document.getElementById("_footer")!
-    document.addEventListener("click", function (event: any) {
-      // 检查点击的目标是否是'myElement'，或者是否是它的子元素
-      if (
-        ![targetElement, ignoreElement].includes(event.target!) &&
-        !targetElement?.contains(event?.target!) &&
-        !ignoreElement?.contains(event?.target!)
-      ) {
-        // 如果点击的不是'myElement'，也不是它的子元素，那么认为点击发生在外部
-        console.log("Clicked outside of myElement!")
-        setShowPlayRecord(false)
-      }
-    })
-    return document.removeEventListener("click", () => {
-      console.log("移除了")
-    })
-  }, [])
+    if (!showPlayRecord) return
 
-  console.log("playHistory", playHistory)
+    const onClickOutside = (event: MouseEvent) => {
+      const targetElement = document.getElementById("_PlayHistoryLayout")
+      const ignoreElement = document.getElementById("_footer")
+      const target = event.target as Node | null
+      if (!target) return
+      // 点击面板内部或底栏（底栏上有开/关按钮）不算外部点击
+      if (targetElement?.contains(target) || ignoreElement?.contains(target)) return
+      setShowPlayRecord(false)
+    }
+
+    document.addEventListener("click", onClickOutside)
+    // 必须用同一个函数引用注册和移除；原实现 `return document.removeEventListener(...)`
+    // 是立即调用了一个新函数，监听器永不移除。
+    return () => document.removeEventListener("click", onClickOutside)
+  }, [showPlayRecord, setShowPlayRecord])
 
   return (
     <Flex
@@ -58,7 +56,7 @@ const PlayHistoryLayout = () => {
       vertical
       gap={16}
       className={classnames(
-        " w-[640px] fixed top-[60px] bottom-[80px] left-[calc(100%)]  bg-[#ffffff] z-[1001] overflow-x-hidden overflow-y-scroll transition-transform ",
+        " w-[640px] fixed top-[60px] bottom-[80px] left-[calc(100%)]  bg-[var(--surface)] glass-surface z-[1001] overflow-x-hidden overflow-y-scroll transition-transform ",
         !showPlayRecord ? "transform-none" : "translate-x-[-640px]"
       )}>
       <Flex vertical gap={18} className="px-[24px]">

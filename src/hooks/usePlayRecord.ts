@@ -19,7 +19,7 @@ const usePlayRecord = () => {
     } else if (allPlayRecord.length !== 0) {
       setList(allPlayRecord)
     }
-  }, [playHistory, playHistory, playRecord])
+  }, [playHistory, playRecord, allPlayRecord])
   return list
 }
 export default usePlayRecord

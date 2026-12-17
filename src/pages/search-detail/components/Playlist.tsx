@@ -45,7 +45,7 @@ const SongList = (props: ComponentProps<MusicPlaylist>) => {
             <HighlightText
               className="flex-1"
               content={item.name}
-              pattern={new RegExp(keywords!, "g")}
+              pattern={keywords!}
             />
 
             <span className="text-[#B0B2B2] mr-[24px]">{item.trackCount}首</span>

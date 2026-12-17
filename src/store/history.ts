@@ -26,16 +26,14 @@ export const useHistoryStore = create<Props & Actions>()(
   )
 )
 
-// 获取非反应性最新状态
-export const historyList = useHistoryStore.getState().historyList
+/**
+ * 只保留最新一条同 pathname 的记录，并把该记录移到末尾，
+ * 这样 historyList.at(-1) 恒等于当前位置；上限 50 条，避免无限增长后
+ * 每次路由变更都把整个数组重新序列化写进 sessionStorage。
+ */
+export const HISTORY_LIMIT = 50
 
-export const unsub2 = useHistoryStore.subscribe((state) => state.historyList, console.log, {
-  fireImmediately: true
-})
-
-// unsub2()
-
-// 监听所有更改，对每个更改同步触发
-export const unsub = useHistoryStore.subscribe((p, ...rest) => {
-  console.log("pppp", p, rest)
-})
+export const pushHistory = (list: Location[], next: Location): Location[] => {
+  const deduped = list.filter((item) => item.pathname !== next.pathname)
+  return [...deduped, next].slice(-HISTORY_LIMIT)
+}

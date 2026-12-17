@@ -1,7 +1,7 @@
 /** @format */
 
 import {Flex} from "antd"
-import {FC} from "react"
+import {FC, memo} from "react"
 import {ICommentItem} from "@/types/comment"
 import {CommentOutlined, LikeOutlined, ShareAltOutlined} from "@ant-design/icons"
 import {history} from "@umijs/max"
@@ -16,7 +16,7 @@ interface Props {
 const CommentItem: FC<Props> = (props) => {
   const {data, className} = props
   return (
-    <Flex className={classNames("p-[12px]", className)} key={data.commentId} gap={12}>
+    <Flex className={classNames("p-[12px]", className)} gap={12}>
       <Image
         src={data.user.avatarUrl}
         size={[30, 30]}
@@ -77,4 +77,5 @@ const CommentItem: FC<Props> = (props) => {
   )
 }
 
-export default CommentItem
+// 评论列表可达数百条，父级翻页/重渲染时避免整表 reconcile
+export default memo(CommentItem)

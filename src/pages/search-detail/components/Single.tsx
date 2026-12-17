@@ -53,7 +53,7 @@ const Single = (props: ComponentProps<ISearchSongItem>) => {
                 <HeartOutlined />
               </Flex>
               <Flex gap={4} align="center" className=" w-[49%]">
-                <HighlightText content={item.name} pattern={new RegExp(keywords, "g")} />
+                <HighlightText content={item.name} pattern={keywords} />
                 <Flex flex={1} align="center" gap={4}>
                   {item.alia?.length !== 0 && (
                     <span className="text-[#878888]  line-clamp-1">{`(${item?.alia?.join()})`}</span>

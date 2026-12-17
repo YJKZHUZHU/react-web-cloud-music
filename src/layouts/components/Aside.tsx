@@ -101,7 +101,7 @@ const Aside: FC<IProps> = ({visible}) => {
   return (
     <aside
       className={classNames(
-        "w-[220px] bg-[#ffffff]  h-[calc(100vh-60px)] flex flex-col gap-[4px]",
+        "relative w-[220px] bg-[var(--surface)] glass-surface h-[calc(100vh-60px)] flex flex-col gap-[4px]",
         visible ? "pb-[80px]" : "pb-[0px]"
       )}>
       <div className=" mb-[4px] mx-[4px] pl-[24px] pr-[16px]">
@@ -113,7 +113,7 @@ const Aside: FC<IProps> = ({visible}) => {
         selectedKeys={[activeMenu!]}
         onClick={onMenuItem}
         mode="inline"
-        style={{width: 220, borderInlineEndColor: "#ffffff"}}
+        style={{width: 220, borderInlineEndColor: "var(--surface)"}}
         items={menuList}
       />
     </aside>

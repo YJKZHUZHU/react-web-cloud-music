@@ -2,6 +2,7 @@
 
 import {create} from "zustand"
 import {createJSONStorage, devtools, persist} from "zustand/middleware"
+import {useShallow} from "zustand/react/shallow"
 import {userPlaylist, userRecord, userSubcount} from "@/api/user"
 import {EnumLocalStorage, getItem} from "@/help/cache"
 
@@ -574,7 +575,17 @@ export const useUserStore = create<Props & Actions>()(
       }),
       {
         name: "userStore",
-        storage: createJSONStorage(() => localStorage) // (optional) by default, 'localStorage' is used
+        storage: createJSONStorage(() => localStorage),
+        // 只持久化数据，playRecordLoading / songListLoading 属于瞬时态
+        partialize: (state) => ({
+          accountInfo: state.accountInfo,
+          userInfo: state.userInfo,
+          vipInfo: state.vipInfo,
+          songList: state.songList,
+          allPlayRecord: state.allPlayRecord,
+          isSignIn: state.isSignIn,
+          subCountInfo: state.subCountInfo
+        })
       }
     ),
     {
@@ -614,11 +625,13 @@ export const useSongListLoading = () => useUserStore((state) => state.songListLo
 
 // 用户创建的歌单
 export const useCreatorSongList = () =>
-  useUserStore((state) => state.songList?.filter((item) => !item.subscribed))
+  useUserStore(
+    useShallow((state) => state.songList?.filter((item) => !item.subscribed) ?? [])
+  )
 
 // 用户收藏的歌单
 export const useFavoriteSongList = () =>
-  useUserStore((state) => state.songList?.filter((item) => item.subscribed))
+  useUserStore(useShallow((state) => state.songList?.filter((item) => item.subscribed) ?? []))
 
 export const useAllPlayRecord = () => useUserStore((state) => state.allPlayRecord)
 

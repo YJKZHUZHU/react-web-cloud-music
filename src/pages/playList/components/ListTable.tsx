@@ -1,6 +1,6 @@
 /** @format */
 
-import {FC} from "react"
+import {FC, memo} from "react"
 import {Flex, Spin} from "antd"
 import {Artists, Empty, PlayStatus, Tag, VideoIcon, Like} from "@/components"
 import Utils from "@/help"
@@ -91,4 +91,7 @@ const TableList: FC<TableListProps> = (props) => {
   )
 }
 
-export default TableList
+// 父页订阅了 playHistory / playRecord，每切一首歌都会重渲染；
+// 千曲歌单不 memo 的话整张表要跟着全量 reconcile。
+// data 传的是 store 里的数组引用（稳定），memo 的浅比较能真正命中。
+export default memo(TableList)

@@ -15,6 +15,7 @@ import {
   PlayerReference,
   PlayToggle
 } from "video-react"
+import "@/styles/video-react.global.scss"
 import empty from "@/assets/empty.png"
 import {
   LeftOutlined,
@@ -80,10 +81,11 @@ const MvDetail: FC = () => {
   const getMvUrl = async (t?: BrlLevelEnum) => {
     try {
       const res = await mvUrl({id: mvid!, t})
-      setMvUrlInfo({
-        ...mvUrlInfo,
+      // 函数式更新，避免快速切换清晰度时覆盖已写入的码率
+      setMvUrlInfo((prev) => ({
+        ...prev,
         [t || res.data.r]: res.data.url
-      })
+      }))
 
       setBr(t || res.data.r)
     } catch (error) {
@@ -148,6 +150,8 @@ const MvDetail: FC = () => {
 
   useEffect(() => {
     if (mvid) {
+      // 同 video-detail：切换 MV 时清掉以码率为 key 的清晰度缓存，避免复用上一条的过期直链
+      setMvUrlInfo(undefined)
       getMvUrl()
       getmvDetail()
     }

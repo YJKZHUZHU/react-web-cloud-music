@@ -25,6 +25,8 @@ const MapText = new Map()
 
 export default function () {
   const hasMoreRef = useRef(false)
+  // 并发守卫：loading 是 state，提交是异步的，同一帧内 !loading 可能连续通过
+  const loadingRef = useRef(false)
   const virtualListHeight = useVirtualListHeight(20)
 
   const pageRef = useRef({pagesize: 30, lasttime: -1})
@@ -39,16 +41,20 @@ export default function () {
   const [hotLoading, setHotLoading] = useState(false)
 
   const getData = async () => {
+    if (loadingRef.current) return
+    loadingRef.current = true
+    setLoading(true)
     try {
-      setLoading(true)
       const res = await event(pageRef.current)
       pageRef.current.lasttime = res.data.lasttime
       hasMoreRef.current = res.data.more
-      setData(data.concat(res.data.event))
-      setLoading(false)
+      // 原来写 data.concat(...)，读的是渲染闭包里的旧数组，快速滚动时会丢页
+      setData((prev) => prev.concat(res.data.event))
     } catch (error) {
-      setLoading(false)
       console.log("error", error)
+    } finally {
+      loadingRef.current = false
+      setLoading(false)
     }
   }
 
@@ -82,7 +88,7 @@ export default function () {
   }, [])
 
   const renderMv = (item: IEventItem) => {
-    const info = JSON.parse(item.json)
+    const info = Utils.itemInfo(item)
     const mv = info.mv
     return (
       <div
@@ -113,7 +119,7 @@ export default function () {
   }
 
   const renderItem = (item: IEventItem) => {
-    const info = JSON.parse(item.json)
+    const info = Utils.itemInfo(item)
     const djRadio = info?.djRadio
     const playList = info?.playlist
     const album = info?.album
@@ -281,7 +287,7 @@ export default function () {
           styles={{verticalScrollBarThumb: {display: "none"}}}
           height={virtualListHeight}>
           {(item: IEventItem, index) => {
-            const info = JSON.parse(item?.json)
+            const info = Utils.itemInfo(item)
             return (
               <Flex
                 vertical

@@ -1,7 +1,8 @@
 /** @format */
 
 import {create} from "zustand"
-import {createJSONStorage, devtools, persist} from "zustand/middleware"
+import {devtools, persist} from "zustand/middleware"
+import {createThrottledJSONStorage} from "@/help/storage"
 import {
   getSongDetail,
   checkMusic,
@@ -724,6 +725,12 @@ const updatePlayRecord = (source: ISongsItem[], target: ISongsItem) => {
   return source
 }
 
+/**
+ * 切歌请求序列号。getSongInfo 内部是多个串行 await，
+ * 每次调用自增，await 之后校验「自己是否仍是最后一次请求」，过期则丢弃后续写入。
+ */
+let songRequestSeq = 0
+
 export const usePlayer = create<Props & Actions>()(
   devtools(
     persist(
@@ -757,40 +764,36 @@ export const usePlayer = create<Props & Actions>()(
           set({showCurrentLyric: show}, false, "显示歌词")
         },
         getSongInfo: async (id, songObj) => {
+          // 切歌竞态保护：本函数是 5 个串行 await，快速连点两首歌时，先发起但后返回的
+          // 请求会把 songObj / songUrl / lyric 覆盖成旧歌的数据（界面显示 B、实际播 A）。
+          // 用自增序列号标记「最后一次请求」，过期的续段直接丢弃。
+          const seq = ++songRequestSeq
+          const isStale = () => seq !== songRequestSeq
+
           try {
             if (get().songId === id) {
               !get().isPlay && set({isPlay: true}, false, "播放歌曲")
 
               return message.info("当前歌曲正在播放")
             }
-            // set({ playerObj: {} as IPlayerObj }, false, '清空播放器信息...')
-            // if (songObj) {
-            //   set({
-            //     songObj: {
-            //       ...get().songObj,
-            //       ...songObj
-            //     },
-            //     isPlay: false,
-            //     playerObj: {} as IPlayerObj,
-            //   }, false, '提前设置歌曲信息')
-            // }
 
             set({loading: true}, false, "Loading...")
 
             const resCheck = await checkMusic({id})
+            if (isStale()) return
 
             if (!resCheck.data.success) {
+              // 原来这里直接 return，:779 设的 loading: true 无人复位 → 全局 loading 卡死
+              set({loading: false}, false, "Loading...")
               return message.warning(resCheck.data.message)
             }
-            console.log("====音乐可播放===")
 
             set({playerObj: {} as IPlayerObj}, false, "清空播放器信息")
 
             set({songId: id}, false, "设置音乐ID")
 
             const songDetailRes = await getSongDetail({ids: id})
-
-            console.log("====歌曲详情===", songDetailRes)
+            if (isStale()) return
 
             const [songDetail] = songDetailRes.data.songs
             set(
@@ -807,14 +810,12 @@ export const usePlayer = create<Props & Actions>()(
             )
 
             const songUrlRes = await getSongUrl({id, level: MusicLevelEnum.standard})
-
-            console.log("====音乐Url===", songUrlRes)
+            if (isStale()) return
 
             set({songUrl: songUrlRes.data.at(0)?.url}, false, "设置音乐URL")
 
             const lyricRes = await getLyric({id})
-
-            console.log("====歌词信息===", lyricRes)
+            if (isStale()) return
 
             const lyric = Utils.formatterLyric(lyricRes.data.lrc.lyric)
 
@@ -832,6 +833,7 @@ export const usePlayer = create<Props & Actions>()(
               getSimiSong({id}),
               getSimiPlaylist({id})
             ])
+            if (isStale()) return
 
             set(
               {simiSongList: simiSongRes.data.songs, simiPlayList: simiPlaylistRes.data.playlists},
@@ -841,7 +843,9 @@ export const usePlayer = create<Props & Actions>()(
 
             set({loading: false}, false, "Loading...")
           } catch (error) {
+            if (isStale()) return
             console.log("error", error)
+            set({loading: false}, false, "Loading...")
           }
         },
         setIsPlay: (isPlay) => {
@@ -864,7 +868,9 @@ export const usePlayer = create<Props & Actions>()(
       }),
       {
         name: "playStore",
-        storage: createJSONStorage(() => localStorage, {
+        // 播放进度每 300ms set 一次，持久化必须节流，否则每次 set 都会
+        // 同步序列化歌词/播放历史并写 localStorage（见 @/help/storage）
+        storage: createThrottledJSONStorage(() => localStorage, {
           reviver: (key, value: any) => {
             if (key === "lyric") {
               const storedMapArray = JSON.parse(value)
@@ -923,6 +929,13 @@ export const usePlayRecordTip = () => usePlayer((state) => state.playRecordTip)
 
 export const useShowPlayer = () => usePlayer((state) => state.showPlayer)
 export const usePlayerObj = () => usePlayer((state) => state.playerObj)
+/**
+ * 只取播放秒数（原始值）。
+ * 高频更新场景请用它而不是 usePlayerObj()——后者每次 onProgress 都是新对象引用，
+ * 会让订阅它的整个组件树随进度一起重渲染。
+ */
+export const usePlayedSeconds = () =>
+  usePlayer((state) => state.playerObj?.playedSeconds ?? 0)
 export const usePlayerMode = () => usePlayer((state) => state.playerMode)
 export const usePlayerRate = () => usePlayer((state) => state.playerRate)
 
@@ -948,21 +961,42 @@ export const useSongUrl = () => usePlayer((state) => state.songUrl)
 
 export const useSetPlayHistory = () => usePlayer((state) => state.setPlayHistory)
 
+/**
+ * 歌词时间戳数组缓存。
+ * useActiveLyric 是选择器，store 每 set 一次（播放进度是 300ms 一次）就会被调用一次，
+ * 旧实现每次都 `[...state.lyric.keys()]` 再 `filter` 建两个中间数组。
+ * 这里按 Map 引用缓存展开结果：换歌（lyric 被整体替换）才重算一次。
+ */
+let lyricKeysCache: {map: Map<number, string[]> | null; keys: number[]} = {
+  map: null,
+  keys: []
+}
+
+const getLyricKeys = (lyric: Map<number, string[]>) => {
+  if (lyricKeysCache.map === lyric) return lyricKeysCache.keys
+  const keys = [...lyric.keys()]
+  lyricKeysCache = {map: lyric, keys}
+  return keys
+}
+
 export const useActiveLyric = () =>
   usePlayer((state) => {
-    const keys = state.lyric.size !== 0 ? [...state.lyric.keys()] : []
+    const {lyric, playerObj} = state
+    if (!lyric || lyric.size === 0) return undefined
+    const keys = getLyricKeys(lyric)
+    const played = playerObj?.playedSeconds ?? 0
 
-    const timesArr = keys.filter((time) => {
-      return time <= state.playerObj.playedSeconds
-    })
-    const targetKey = timesArr.at(-1)
-    const target = state.lyric.get(targetKey!)
+    // 语义与旧的 keys.filter(t => t <= played).at(-1) 完全一致
+    // （filter 保序，取最后一个满足项 ⇔ 从后往前扫到的第一个满足项），但不再产生中间数组
+    let idx = keys.length - 1
+    while (idx >= 0 && keys[idx] > played) idx--
+    if (idx < 0) return undefined
 
+    const target = lyric.get(keys[idx])
     if (target && Array.isArray(target) && target.length === 2) {
       return target.at(-1)
     }
-
-    return state.lyric.get(timesArr[timesArr.length - 2])?.at(-1)
+    return lyric.get(keys[idx - 1])?.at(-1)
   })
 
 export const useSimiSongList = () => usePlayer((state) => state.simiSongList)

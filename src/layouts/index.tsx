@@ -1,17 +1,24 @@
 /** @format */
 
-import {FC, useEffect} from "react"
+import {FC, Suspense, lazy, useEffect, useState} from "react"
 import {Flex} from "antd"
 import {useLocation, useRouteProps, Outlet} from "@umijs/max"
 import {useApp} from "@/hooks"
-import {useSetIsPlay} from "@/store/player"
+import {useSetIsPlay, useShowPlayer} from "@/store/player"
 import classNames from "classnames"
 import {useSetActiveMenu} from "@/store/app"
 import PlayHistoryLayout from "./PlayHistoryLayout"
 import Footer from "./Footer"
-import PlayerLayout from "./PlayerLayout"
 import {Header, Aside, TagsView} from "./components"
 import {MenuKeyEnum} from "@/constants/layout"
+
+/**
+ * 播放器大面板（歌词 / 相似歌单 / 评论）。
+ * 它依赖 @better-scroll 三个子包，却只在用户点开时可见——静态引入会把这套代码
+ * 塞进每个页面都要加载的 layout chunk，所以改成首次打开时才挂载。
+ * 挂载后不再卸载，以保留关闭动画与已初始化的 BScroll 实例。
+ */
+const PlayerLayout = lazy(() => import("./PlayerLayout"))
 
 const BasicLayout: FC = () => {
   useApp()
@@ -19,6 +26,13 @@ const BasicLayout: FC = () => {
   const {pathname} = useLocation()
   const routeProps = useRouteProps()
   const setActiveMenu = useSetActiveMenu()
+  const showPlayer = useShowPlayer()
+  const [playerMounted, setPlayerMounted] = useState(false)
+
+  // 只在第一次打开时触发挂载
+  useEffect(() => {
+    if (showPlayer) setPlayerMounted(true)
+  }, [showPlayer])
 
   const showFooter = !pathname.startsWith("/mv-detail") && !pathname.startsWith("/video-detail")
 
@@ -29,7 +43,6 @@ const BasicLayout: FC = () => {
   }, [showFooter])
 
   useEffect(() => {
-    console.log("routeProps", routeProps, pathname)
     if (pathname === "/playList/2130937924") {
       setActiveMenu(MenuKeyEnum.MY_LOVE_MUSIC)
     } else {
@@ -38,16 +51,18 @@ const BasicLayout: FC = () => {
   }, [routeProps])
 
   return (
-    <Flex vertical className={classNames("h-[100vh] min-w-[1280px] overflow-y-hidden")}>
+    <Flex vertical className={classNames("relative h-[100vh] min-w-[1280px] overflow-y-hidden")}>
+      {/* 环境光晕底：供顶部 / 侧边栏 / 播放条毛玻璃模糊采样 */}
+      <div className="app-amb" aria-hidden="true"/>
       <Header>
         <TagsView />
       </Header>
-      <Flex flex={1} className="bg-[#F2F1F6]">
+      <Flex flex={1} className="bg-[var(--content-bg)]">
         <Aside visible={showFooter} />
         <div
           id="_contentContainer"
           className={classNames(
-            "bg-[length:40px_40px] bg-no-repeat bg-[url('../../assets/layout/radius@2x.png')] relative  overflow-scroll px-[30px] pt-[30px] flex flex-col flex-1 h-[calc(100vh-60px)] w-[calc(100vw-220px)]",
+            "bg-[length:40px_40px] bg-no-repeat relative  overflow-scroll px-[30px] pt-[30px] flex flex-col flex-1 h-[calc(100vh-60px)] w-[calc(100vw-220px)]",
             showFooter ? "pb-[110px]" : "pb-[30px]"
           )}>
           <Outlet />
@@ -60,7 +75,11 @@ const BasicLayout: FC = () => {
           showFooter ? "transform-none" : "translate-y-[80px]"
         )}
       />
-      <PlayerLayout />
+      {playerMounted && (
+        <Suspense fallback={null}>
+          <PlayerLayout />
+        </Suspense>
+      )}
       <PlayHistoryLayout />
     </Flex>
   )

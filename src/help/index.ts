@@ -183,12 +183,23 @@ class Utils {
     )
   }
 
-  //关键词高亮
-  static highLight(content: string) {
-    if (!content) return ""
-    const keywords = String(store.getStorage("keywords"))
-    const Reg = new RegExp(keywords, "gi")
-    return content.replace(Reg, `<span style="color: #5D73C5; ">${keywords}</span>`)
+  //动态/评论正文的 json 解析缓存。
+  //rc-virtual-list 滚动时会对每个可见行反复调用渲染函数，原先直接 JSON.parse(item.json)
+  //等于每帧重复解析同一份大对象；另外脏数据会让渲染期抛异常直接白屏。
+  //用 WeakMap 按行对象缓存，随列表回收自动释放。
+  private static jsonCache = new WeakMap<object, any>()
+  static itemInfo<T = any>(item?: {json?: string}): T | null {
+    if (!item) return null
+    const hit = this.jsonCache.get(item)
+    if (hit !== undefined) return hit
+    let parsed: any = null
+    try {
+      parsed = item.json ? JSON.parse(item.json) : null
+    } catch (error) {
+      parsed = null
+    }
+    this.jsonCache.set(item, parsed)
+    return parsed as T
   }
 
   //评论时间格式化
@@ -247,7 +258,9 @@ class Utils {
   //评论数格式化
   static formatCommentNumber(commentNumber: number): string | number {
     if (commentNumber < 999) return commentNumber
-    if (commentNumber > 100000) return "10w+"
+    if (commentNumber >= 100000) return "10w+"
+    // 原来 1000~100000 全部落到最后的 "999+"，1 万条评论也显示 999+
+    if (commentNumber >= 10000) return `${Math.floor(commentNumber / 10000)}w+`
     return "999+"
   }
   static findIndex(source: any[], target: number | string, playMode: PlayerModeEnum) {
@@ -259,7 +272,9 @@ class Utils {
       result = index
     } else if (playMode === PlayerModeEnum.random) {
       // 随机播放,只有一首时播放当前歌曲
-      result = source.length === 1 ? 0 : arr[parseInt(String(Math.random() * arr.length - 1), 10)]
+      // 原写法 Math.random() * arr.length - 1 因运算符优先级会多减 1，
+      // 再经 parseInt 截断后索引偏移、且可能取到 undefined
+      result = source.length === 1 ? 0 : arr[Math.floor(Math.random() * arr.length)]
     }
     return result
   }
@@ -289,8 +304,8 @@ export function removeNewlines(str: string): string {
 }
 
 export function generateNumber(length: number) {
-  const arr = [...new Array(length).keys()]
-  return parseInt(String(Math.random() * arr.length - 1), 10)
+  if (length <= 0) return 0
+  return Math.floor(Math.random() * length)
 }
 
 export default Utils

@@ -1,6 +1,6 @@
 /** @format */
 
-import {useRef, memo, useMemo} from "react"
+import {useRef, memo, useMemo, useState} from "react"
 import {Slider, Tooltip, message, Flex} from "antd"
 import {
   FullscreenOutlined,
@@ -28,8 +28,8 @@ import {
   useIsSoundOff,
   usePlayRecordTip,
   usePlayerMode,
-  usePlayerObj,
   usePlayerRate,
+  usePlayedSeconds,
   useSetIsPlay,
   useSetPlayRate,
   useSetPlayRecordTip,
@@ -60,6 +60,55 @@ interface Props {
   className?: string
 }
 
+/**
+ * 当前播放时间。
+ * 单独成组件是为了把「每 300ms 一次进度更新」的重渲染范围缩到这一个 <span>，
+ * 原先它在 Footer 内部渲染期直接读 playRef.current.getCurrentTime()——
+ * 既不可靠（首帧 ref 为 null 得到 NaN），又依赖整个 Footer 跟着进度重渲染才有变化。
+ */
+const CurrentTime = memo(() => {
+  const playedSeconds = usePlayedSeconds()
+  return <span>{Utils.formatSeconds(playedSeconds * 1000)}</span>
+})
+CurrentTime.displayName = "CurrentTime"
+
+interface ProgressBarProps {
+  playRef: React.RefObject<ReactPlayer>
+  disabled: boolean
+  max?: number
+}
+
+/**
+ * 进度条。
+ * 1) 只订阅 playedSeconds 原始值，不订阅 playerObj 整个对象，避免拖拽/进度互相打架；
+ * 2) 拖动期间用本地 dragValue 接管显示值，松手（onChangeComplete）才 seekTo——
+ *    原先在 onChange 里逐像素 seekTo 会触发 seek/缓冲风暴，且受控 value 与
+ *    300ms 一次的进度回写互相覆盖导致进度跳动。
+ */
+const ProgressBar = memo(({playRef, disabled, max}: ProgressBarProps) => {
+  const playedSeconds = usePlayedSeconds()
+  const [dragValue, setDragValue] = useState<number | null>(null)
+
+  return (
+    <Slider
+      disabled={disabled}
+      value={dragValue ?? playedSeconds}
+      step={0.001}
+      min={0}
+      max={max}
+      onChange={(value) => setDragValue(value)}
+      onChangeComplete={(value) => {
+        playRef.current?.seekTo(value)
+        setDragValue(null)
+      }}
+      tooltip={{
+        formatter: null
+      }}
+    />
+  )
+})
+ProgressBar.displayName = "ProgressBar"
+
 const Footer = memo((props: Props) => {
   const {className} = props
   const location = useLocation()
@@ -77,7 +126,6 @@ const Footer = memo((props: Props) => {
   const showPlayer = useShowPlayer()
   const playerMode = usePlayerMode()
   const playerRate = usePlayerRate()
-  const playerObj = usePlayerObj()
   const setIsPlay = useSetIsPlay()
   const getSongInfo = useGetSongInfo()
   const setPlayerObj = useSetPlayerObj()
@@ -100,7 +148,6 @@ const Footer = memo((props: Props) => {
   }, [showPlayRecord])
 
   const onVolume = (value: number) => {
-    console.log("value", value)
     setVolum(value)
   }
   const onMute = () => {
@@ -136,7 +183,6 @@ const Footer = memo((props: Props) => {
     }
   }
   const onProgress = (state: IPlayerObj) => {
-    console.log("==播放进度==", state)
     setPlayerObj(state)
   }
 
@@ -147,7 +193,6 @@ const Footer = memo((props: Props) => {
     // type: 0上一首 type:1 下一首
     let newSongId: string | number = ""
     const index = Utils.findIndex(list, songId as number, playerMode)
-    console.log("index--", index)
     if (index === -1) {
       newSongId = list[0]["id"]
     } else {
@@ -202,7 +247,7 @@ const Footer = memo((props: Props) => {
             <Artists max={2} data={songObj.singerArr!} className=" text-[12px]" />
           </Flex>
           <Flex align="center" gap={5} className=" text-[12px] self-baseline">
-            <span>{Utils.formatSeconds(playRef.current?.getCurrentTime()! * 1000)}</span>
+            <CurrentTime />
             <i>/</i>
             <span> {Utils.formatSeconds(songObj.songTime! * 1000)}</span>
           </Flex>
@@ -211,13 +256,8 @@ const Footer = memo((props: Props) => {
     )
   }
 
-  const onSliderChange = (value: number) => {
-    if (!playRef.current) return
-    playRef.current.seekTo(value)
-  }
-
   return (
-    <footer className={classnames(style._footer, className)} id="_footer">
+    <footer className={classnames(style._footer, "glass-surface", className)} id="_footer">
       {renderMusicInfo(!!Object.keys(songObj).length)}
 
       <div className="flex-1 flex gap-[16px]">
@@ -239,17 +279,10 @@ const Footer = memo((props: Props) => {
               onClick={() => onPlay(PLAY_TYPE_ENUM.next)}
             />
           </div>
-          <Slider
-            disabled={!!!songUrl}
-            onChange={onSliderChange}
-            value={playerObj.playedSeconds}
-            defaultValue={0}
-            step={0.001}
-            min={0}
+          <ProgressBar
+            playRef={playRef}
+            disabled={!songUrl}
             max={songObj?.songTime}
-            tooltip={{
-              formatter: null
-            }}
           />
         </div>
         {showCurrentLyric && (

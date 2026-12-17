@@ -1,0 +1,15 @@
+/** @format */
+
+/**
+ * video-react 播放器皮肤。
+ *
+ * 只在 video-detail / mv-detail 两个页面用到，所以从 src/global.scss 挪到这里：
+ * 全局引入会让它进首屏 umi.css，而绝大多数页面永远不会渲染播放器。
+ *
+ * 引入方式必须是「无绑定名的 bare import」：
+ *   import "@/styles/video-react.global.scss"
+ * umi 的 autoCSSModules 只给带绑定名的样式导入追加 ?modules（见
+ * bundler-webpack/dist/swcPlugins/autoCSSModules.js），bare import 走非模块化分支，
+ * 类名不会被 hash —— video-react 的 DOM 类名是它自己 JS 里写死的，一旦被 hash 皮肤就全废。
+ */
+@import "~video-react/styles/scss/video-react";

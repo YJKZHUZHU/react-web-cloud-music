@@ -23,9 +23,14 @@ const SearchDetail: FC = () => {
   const virtualHeight = useVirtualListHeight(0)
   const hasMoreRef = useRef(false)
   const offsetRef = useRef(0)
+  const loadingRef = useRef(false)
+  const reqSeqRef = useRef(0)
 
   const onTab = (value: string) => {
     setActiveKey(value as SEARCH_TYPE_ENUM)
+    // 切页签要从第一页开始；原来没重置 offset，新 tab 会带着上一个 tab 的偏移量请求
+    offsetRef.current = 0
+    hasMoreRef.current = false
     getCloudsearch(value as SEARCH_TYPE_ENUM, true)
   }
 
@@ -45,28 +50,37 @@ const SearchDetail: FC = () => {
   }, [virtualHeight])
 
   const getCloudsearch = async (type: SEARCH_TYPE_ENUM, init: boolean = false) => {
+    // 只拦「上拉追加」的并发；切页签 / 改关键词（init=true）必须放行，
+    // 并通过 seq++ 让上一个 tab 的在途响应作废，否则慢返回的旧 tab 会覆盖新 tab 的列表
+    if (!init && loadingRef.current) return
+    loadingRef.current = true
+    const seq = ++reqSeqRef.current
+    setLoading(true)
     try {
-      setLoading(true)
-      init && setTopTitle("")
-      init && setList([])
+      if (init) {
+        setTopTitle("")
+        setList([])
+      }
       const res = await cloudSearch({
         keywords,
         type,
         limit: LIMIT,
         offset: offsetRef.current
       })
+      if (seq !== reqSeqRef.current) return
       const [listKey, countKey, cb] = MapKey.get(type)!
       const result = res.data.result[listKey] || []
       const count = (res.data.result[countKey] as number) || 0
       setTopTitle(!!!count ? "" : cb(count))
-      const mergeList = [...list, ...(result as any)]
-      hasMoreRef.current = mergeList.length < count
-      setList(init ? (result as any) : mergeList)
-
-      setLoading(false)
+      hasMoreRef.current = (init ? result.length : list.length + result.length) < count
+      setList((prev) => (init ? (result as any) : [...prev, ...(result as any)]))
     } catch (error) {
-      setLoading(false)
-      console.log("error", error)
+      if (seq === reqSeqRef.current) console.log("error", error)
+    } finally {
+      if (seq === reqSeqRef.current) {
+        loadingRef.current = false
+        setLoading(false)
+      }
     }
   }
   const onScroll = (e: React.UIEvent<HTMLElement, UIEvent>, height: number, max: number) => {

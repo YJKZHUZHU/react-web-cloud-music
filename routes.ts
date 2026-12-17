@@ -253,11 +253,6 @@ const routes: IRoue[] = [
         component: "recently-played-album",
         title: "最近播放-专辑",
         parentKey: MenuKeyEnum.RECENTLY_PLAYED
-      },
-      {
-        path: "/test",
-        component: "test",
-        title: "测试页面"
       }
     ]
   },
