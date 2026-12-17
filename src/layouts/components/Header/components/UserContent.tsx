@@ -172,8 +172,7 @@ const UserContent = () => {
         open={visible}
         onOpenChange={visibleToggle}
         content={renderContent()}
-        overlayStyle={{width: 300}}
-        overlayInnerStyle={{padding: 0}}
+        styles={{root: {width: 300}, container: {padding: 0}}}
         trigger="click">
         <Flex align="center" className=" cursor-pointer" gap={4}>
           <Avatar

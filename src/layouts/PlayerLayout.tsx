@@ -232,7 +232,7 @@ const PlayerLayout = (props: Props) => {
         </Flex>
         <Flex vertical gap={24} className="pt-[50px] w-[400px]">
           <span className="text-[#262727] text-[18px]">包含这首歌的歌单</span>
-          <Spin className=" min-h-[100px]" spinning={loading} tip="Loading..." delay={500}>
+          <Spin className=" min-h-[100px]" spinning={loading} description="Loading..." delay={500}>
             <Flex vertical gap={24}>
               {simiPlayList.map((item) => {
                 return (
@@ -268,7 +268,7 @@ const PlayerLayout = (props: Props) => {
 
         <Flex vertical gap={24} className="pt-[50px] w-[400px]">
           <span className="text-[#262727] text-[18px]">相似歌曲</span>
-          <Spin spinning={loading} tip="Loading..." delay={500} className=" min-h-[100px]">
+          <Spin spinning={loading} description="Loading..." delay={500} className=" min-h-[100px]">
             <Flex vertical gap={24}>
               {simiSongList.map((item) => {
                 return (

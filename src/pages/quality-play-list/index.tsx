@@ -143,8 +143,8 @@ const QualityPlayList = () => {
         <Popover
           open={visible}
           onOpenChange={setVisible}
-          overlayClassName="w-[350px]"
-          overlayInnerStyle={{width: 350}}
+          classNames={{root: "w-[350px]"}}
+          styles={{container: {width: 350}}}
           content={content}
           title={
             <CheckableTag key="全部" checked={activeTag === "全部"} onChange={onAll}>
@@ -157,7 +157,7 @@ const QualityPlayList = () => {
           </Button>
         </Popover>
       </Flex>
-      <Spin spinning={loading} delay={500} tip="Loading...">
+      <Spin spinning={loading} delay={500} description="Loading...">
         <VirtualList
           fullHeight
           itemHeight={140}

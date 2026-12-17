@@ -110,7 +110,7 @@ const Singer = () => {
     return Utils.chunkArray<ArtistInfo>(list, 7)
   }, [list])
   return (
-    <Spin spinning={loading} delay={500} tip="Loading...">
+    <Spin spinning={loading} delay={500} description="Loading...">
       <Flex flex={1} className=" bg-[#ffffff] rounded-[20px] p-[16px]" vertical gap={20}>
         <Flex vertical gap={12}>
           {MAP_SINGER_TAG.map((item) => {

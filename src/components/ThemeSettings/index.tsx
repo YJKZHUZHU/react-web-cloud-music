@@ -212,7 +212,7 @@ export const ThemeModal: FC<{open: boolean; onClose: () => void}> = ({open, onCl
       closable={false}
       onCancel={onClose}
       className={styles.modal}
-      destroyOnClose>
+      destroyOnHidden>
       <div className={styles.tsHead}>
         <span className={styles.tsIcon}>
           <SkinOutlined/>

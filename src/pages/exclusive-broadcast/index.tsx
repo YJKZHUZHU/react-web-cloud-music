@@ -59,7 +59,7 @@ export default function () {
 
   return (
     <Flex vertical flex={1} className=" bg-[#ffffff] rounded-[20px] p-[16px]">
-      <Spin spinning={loading} tip="Loading..." delay={500}>
+      <Spin spinning={loading} description="Loading..." delay={500}>
         <VirtualList
           className="flex-1"
           onScroll={onScroll}

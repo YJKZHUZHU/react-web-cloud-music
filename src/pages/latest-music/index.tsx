@@ -314,7 +314,7 @@ const LatestMusic = () => {
   }, [])
 
   return (
-    <Spin spinning={loading} tip="Loading...">
+    <Spin spinning={loading} description="Loading...">
       <Flex flex={1} vertical gap={24} className=" bg-[#ffffff] rounded-[20px] pb-[16px]">
         <Flex vertical gap={24} className=" px-[16px] mt-[16px]">
           {tags.map((d, index) => {

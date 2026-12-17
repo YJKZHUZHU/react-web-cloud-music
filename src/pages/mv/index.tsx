@@ -97,7 +97,7 @@ export default function () {
           tagData={MV_AREA?.filter((item) => item.id !== "全部")}
           onTag={(item) => onTagChange(item, "top")}
         />
-        <Spin spinning={topMvLoading} tip="Loading...">
+        <Spin spinning={topMvLoading} description="Loading...">
           <Flex wrap gap={22}>
             {topMvList?.slice(0, 8)?.map((item, index) => {
               return (

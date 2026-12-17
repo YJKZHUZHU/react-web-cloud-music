@@ -106,7 +106,7 @@ const SearchDetail: FC = () => {
       )
     }
     return (
-      <Spin spinning={loading} tip="Loading...">
+      <Spin spinning={loading} description="Loading...">
         {children}
       </Spin>
     )

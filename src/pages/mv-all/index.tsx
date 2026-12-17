@@ -134,7 +134,7 @@ export default function () {
           )
         })}
       </Flex>
-      <Spin spinning={loading} tip="Loading...">
+      <Spin spinning={loading} description="Loading...">
         <VirtualList
           onScroll={onScroll}
           itemKey="key"

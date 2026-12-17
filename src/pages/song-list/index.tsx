@@ -201,7 +201,7 @@ const SongList = () => {
           <div className=" absolute top-0 left-0 bottom-0 right-0 z-0 bg-[rgba(0, 0, 0, 0.5)]" />
         </Flex>
       )}
-      <Spin delay={500} spinning={loading} tip="Loading...">
+      <Spin delay={500} spinning={loading} description="Loading...">
         <Flex
           flex={1}
           vertical
@@ -212,8 +212,8 @@ const SongList = () => {
               getPopupContainer={(node) => node}
               open={visible}
               onOpenChange={setVisible}
-              overlayClassName=" w-[700px]"
-              overlayInnerStyle={{width: 700}}
+              classNames={{root: " w-[700px]"}}
+              styles={{container: {width: 700}}}
               content={content}
               title={
                 <CheckableTag

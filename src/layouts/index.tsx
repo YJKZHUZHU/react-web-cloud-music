@@ -53,7 +53,7 @@ const BasicLayout: FC = () => {
   return (
     <Flex vertical className={classNames("relative h-[100vh] min-w-[1280px] overflow-y-hidden")}>
       {/* 环境光晕底：供顶部 / 侧边栏 / 播放条毛玻璃模糊采样 */}
-      <div className="app-amb" aria-hidden="true"/>
+      <div className="app-amb" aria-hidden="true" />
       <Header>
         <TagsView />
       </Header>

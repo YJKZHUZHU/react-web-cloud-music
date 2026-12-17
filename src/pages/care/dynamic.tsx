@@ -297,7 +297,7 @@ const Dynamic: FC = () => {
       gap={12}
       className=" bg-[#ffffff] rounded-[20px] p-[16px]">
       <span className="text-[18px] text-[#262627] font-bold">{nickName}的动态</span>
-      <Spin spinning={loading} tip="Loading...">
+      <Spin spinning={loading} description="Loading...">
         {list.length === 0 && !loading ? (
           <Empty
             imageStyle={{display: "flex", justifyContent: "center", paddingRight: 27}}

@@ -50,7 +50,7 @@ const Collect: FC = () => {
   ]
 
   return (
-    <Spin spinning={loading} tip="Loading...">
+    <Spin spinning={loading} description="Loading...">
       <Flex flex={1} vertical gap={24} className=" bg-[#ffffff] rounded-[20px] px-[16px] pb-[16px]">
         <Tabs activeKey={activeTab} onChange={callback} items={items}></Tabs>
       </Flex>
