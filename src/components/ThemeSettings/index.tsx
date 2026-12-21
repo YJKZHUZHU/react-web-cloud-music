@@ -17,7 +17,7 @@ import {
 } from "@ant-design/icons"
 import classNames from "classnames"
 import {useThemeStore} from "@/store/theme"
-import {MODE_LABEL, SKINS, SKIN_LABEL, SkinKey, ThemeMode} from "@/help/theme"
+import {MODE_LABEL, SKINS, SKIN_LABEL, COVER_LABEL, SkinKey, ThemeMode, CoverStyleKey} from "@/help/theme"
 import styles from "./index.scss"
 
 const MODES: {key: ThemeMode; icon: FC}[] = [
@@ -38,6 +38,8 @@ const RADIUSES: {key: "s" | "m" | "l"; label: string}[] = [
   {key: "m", label: "标准"},
   {key: "l", label: "圆润"}
 ]
+
+const COVER_STYLES: CoverStyleKey[] = ["square", "vinyl"]
 
 /* ---------------- 共享控件（浮层与弹窗复用，天然与所有入口同步） ---------------- */
 
@@ -105,6 +107,25 @@ const RadiusSeg: FC = () => {
           className={classNames(styles.segBtn, {[styles.on]: radius === key})}
           onClick={() => setRadius(key)}>
           {label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** 封面形态：方形（Apple Music）/ 黑胶（网易云）。播放面板据此切换封面渲染 */
+export const CoverSeg: FC = () => {
+  const coverStyle = useThemeStore((s) => s.coverStyle)
+  const setCoverStyle = useThemeStore((s) => s.setCoverStyle)
+  return (
+    <div className={styles.seg}>
+      {COVER_STYLES.map((key) => (
+        <button
+          key={key}
+          type="button"
+          className={classNames(styles.segBtn, {[styles.on]: coverStyle === key})}
+          onClick={() => setCoverStyle(key)}>
+          {COVER_LABEL[key]}
         </button>
       ))}
     </div>
@@ -219,7 +240,7 @@ export const ThemeModal: FC<{open: boolean; onClose: () => void}> = ({open, onCl
         </span>
         <div className={styles.tsTitle}>
           主题设置
-          <span className={styles.tsSub}>模式 · 主题色 · 毛玻璃 · 圆角，全部即时生效并本地记忆</span>
+          <span className={styles.tsSub}>模式 · 主题色 · 毛玻璃 · 圆角 · 封面形态，全部即时生效并本地记忆</span>
         </div>
         <button type="button" className={styles.tsX} onClick={onClose} aria-label="关闭主题设置">
           <CloseOutlined/>
@@ -240,6 +261,8 @@ export const ThemeModal: FC<{open: boolean; onClose: () => void}> = ({open, onCl
           <GlassControls/>
           <div className={styles.cap}>圆角风格</div>
           <RadiusSeg/>
+          <div className={styles.cap}>封面形态</div>
+          <CoverSeg/>
         </div>
       </div>
       <div className={styles.tsFoot}>
@@ -286,6 +309,9 @@ const ThemeSettings: FC = () => {
             <SkinRow/>
             <div className={styles.hr}/>
             <GlassSwitch/>
+            <div className={styles.hr}/>
+            <div className={styles.cap}>封面形态</div>
+            <CoverSeg/>
             <div className={styles.hr}/>
             <Flex
               align="center"

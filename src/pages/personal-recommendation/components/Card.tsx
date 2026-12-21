@@ -1,7 +1,7 @@
 /** @format */
 
 import {RightOutlined} from "@ant-design/icons"
-import {FC} from "react"
+import {FC, ReactNode} from "react"
 import {Link} from "@umijs/max"
 import classNames from "classnames"
 import {Flex} from "antd"
@@ -12,6 +12,7 @@ interface IProps {
   link: string
   className?: string
   titleClassName?: string
+  children?: ReactNode
 }
 const Card: FC<IProps> = (props) => {
   const {children, title, link, className, titleClassName} = props

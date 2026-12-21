@@ -12,6 +12,8 @@ import type {ThemeConfig} from "antd/es/config-provider"
 export type ThemeMode = "system" | "dark" | "light"
 export type SkinKey = "brand" | "red" | "amber" | "blue" | "matcha" | "custom"
 export type RadiusKey = "s" | "m" | "l"
+/** 播放面板封面形态：方形（Apple Music）/ 黑胶（网易云） */
+export type CoverStyleKey = "square" | "vinyl"
 
 export interface IThemeState {
   /** 外观模式：跟随系统 / 深色 / 浅色 */
@@ -26,6 +28,8 @@ export interface IThemeState {
   glassBlur: number
   /** 圆角风格：紧凑 / 标准 / 圆润 */
   radius: RadiusKey
+  /** 播放面板封面形态 */
+  coverStyle: CoverStyleKey
 }
 
 export const DEFAULT_THEME: IThemeState = {
@@ -34,8 +38,21 @@ export const DEFAULT_THEME: IThemeState = {
   customColor: "#169987",
   glass: false,
   glassBlur: 34,
-  radius: "m"
+  radius: "m",
+  coverStyle: "vinyl"
 }
+
+export const COVER_LABEL: Record<CoverStyleKey, string> = {
+  square: "方形",
+  vinyl: "黑胶"
+}
+
+/**
+ * 参与全局着色（DOM CSS 变量 / antd token）的那部分主题状态。
+ * 封面形态只影响播放面板自身渲染，不进全局，所以从这两个函数的入参里排除——
+ * 这样 ThemeProvider 不必订阅 coverStyle，切换封面形态不会重渲染整个应用。
+ */
+export type ThemeSkinState = Omit<IThemeState, "coverStyle">
 
 /** [主色, 副色] —— 云红 / 琥珀 / 暮蓝 / 抹茶 取自原型四套主题，brand 为本应用原有主色 */
 export const SKINS: Record<Exclude<SkinKey, "custom">, [string, string]> = {
@@ -107,7 +124,7 @@ function animOnce() {
   }, 470)
 }
 
-export function applyThemeToDom(s: IThemeState, opts: {quiet?: boolean} = {}) {
+export function applyThemeToDom(s: ThemeSkinState, opts: {quiet?: boolean} = {}) {
   const dark = isDarkMode(s.mode)
   const [a1, a2] = skinColors(s)
   const html = document.documentElement
@@ -128,7 +145,7 @@ export function applyThemeToDom(s: IThemeState, opts: {quiet?: boolean} = {}) {
 }
 
 /** 供根级 ConfigProvider 使用：深浅算法 + 主题色 + 圆角 */
-export function antdThemeOf(s: IThemeState): ThemeConfig {
+export function antdThemeOf(s: ThemeSkinState): ThemeConfig {
   const [a1] = skinColors(s)
   return {
     algorithm: isDarkMode(s.mode) ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm,

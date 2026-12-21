@@ -7,11 +7,12 @@ import {
   getSongDetail,
   checkMusic,
   getLyric,
+  getLyricNew,
   getSongUrl,
   getSimiSong,
   getSimiPlaylist
 } from "@/api/plyer"
-import Utils from "@/help"
+import {parseLyric, findActiveIndex, LyricLine} from "@/help/lyric"
 import {Track} from "@/types/playlistDetails"
 import {message} from "antd"
 
@@ -57,14 +58,6 @@ export interface ILyricItem {
 }
 
 export interface IPlayHistoryItem {
-  title: string
-  singer: string
-  time: string
-  id: number
-  [propName: string]: any
-}
-
-interface IPlayRecordItem extends Track {
   title: string
   singer: string
   time: string
@@ -402,6 +395,13 @@ export interface ILyrics {
     lyric: string
   }
   /**
+   * 逐字歌词，仅 /lyric/new 返回；部分歌曲没有
+   */
+  yrc?: {
+    version: number
+    lyric: string
+  }
+  /**
    * 响应状态码
    */
   code: number
@@ -661,12 +661,17 @@ interface Props {
   songObj: ISongObj
   /** 音乐Url */
   songUrl: string
-  lyric: Map<number, string[]>
+  lyric: LyricLine[]
   playHistory: ISongsItem[]
   isPlay: boolean
   showPlayRecord: boolean
   playRecordTip: string
-  playRecord: IPlayRecordItem[]
+  /**
+   * 播放队列：上下首的权威顺序。
+   * 与 playHistory 彻底分开——原先 playHistory 既当历史又当队列（歌单页把整张
+   * tracks 塞进去），而 playRecord 从没有任何页面写入，形同虚设。
+   */
+  queue: ISongsItem[]
   songId: number
   loading: boolean
   simiSongList: MusicData[]
@@ -675,6 +680,16 @@ interface Props {
   isRemind: boolean
   openPalyAllModal: boolean
   showCurrentLyric: boolean
+  /**
+   * seek 指令。ReactPlayer 实例在 PlayerEngine 里，歌词点击 / 唱针拖拽 / 进度条
+   * 都够不着它的 ref，统一通过这里下指令。每次都是新对象，订阅方按引用变化消费。
+   */
+  seekRequest: {time: number} | null
+  /**
+   * 歌词浏览游标：用户手动滚动歌词时，他正在看的那一句的时间点。
+   * 底栏进度条据此画第二根游标，表达「在看别处，但播放没停」。null 表示正在跟随。
+   */
+  lyricBrowseTime: number | null
 }
 
 interface Actions {
@@ -686,12 +701,17 @@ interface Actions {
   setIsPlay: (isPlay: boolean) => void
   setShowPlayRecord: (showPlayRecord: boolean) => void
   setPlayRecordTip: (playRecordTip: string) => void
-  setPlayRecord: (playRecord: IPlayRecordItem[]) => void
+  setQueue: (queue: ISongsItem[]) => void
+  /** 追加到队列尾部，已存在的跳过；返回实际追加条数 */
+  appendToQueue: (items: ISongsItem[]) => number
+  removeFromQueue: (id: number) => void
+  clearQueue: () => void
   setVolum: (volum: number) => void
-  setPlayHistory: (list: ISongsItem[]) => void
   setOpenPalyAllModal: (open: boolean) => void
   setIsRemind: (remind: boolean) => void
   setShowCurrentLyric: (show: boolean) => void
+  seekTo: (time: number) => void
+  setLyricBrowseTime: (time: number | null) => void
 }
 
 const initialState: Props = {
@@ -700,12 +720,12 @@ const initialState: Props = {
   playerMode: PlayerModeEnum.order,
   playerRate: 1,
   songObj: {},
-  lyric: new Map(),
+  lyric: [],
   playHistory: [],
   isPlay: false,
   showPlayRecord: false,
   playRecordTip: "",
-  playRecord: [],
+  queue: [],
   songId: 0,
   songUrl: "",
   loading: false,
@@ -714,7 +734,9 @@ const initialState: Props = {
   volum: 0,
   openPalyAllModal: false,
   isRemind: false,
-  showCurrentLyric: false
+  showCurrentLyric: false,
+  seekRequest: null,
+  lyricBrowseTime: null
 }
 
 const updatePlayRecord = (source: ISongsItem[], target: ISongsItem) => {
@@ -764,9 +786,6 @@ export const usePlayer = create<Props & Actions>()(
         setVolum: (volum) => {
           set({volum})
         },
-        setPlayHistory: (list) => {
-          set({playHistory: list}, false, "设置播放历史")
-        },
         setOpenPalyAllModal: (open) => {
           set({openPalyAllModal: open}, false, "设置是否替换播放列表弹窗")
         },
@@ -775,6 +794,13 @@ export const usePlayer = create<Props & Actions>()(
         },
         setShowCurrentLyric: (show) => {
           set({showCurrentLyric: show}, false, "显示歌词")
+        },
+        seekTo: (time) => {
+          set({seekRequest: {time}}, false, "跳转播放位置")
+        },
+        setLyricBrowseTime: (lyricBrowseTime) => {
+          // 值没变就不 set：滚动时每次 wheel 都会调用，避免无谓的订阅通知
+          if (get().lyricBrowseTime !== lyricBrowseTime) set({lyricBrowseTime})
         },
         getSongInfo: async (id, songObj) => {
           // 入口去重守卫必须在序列号自增之前：songId 已提前写入，数据请求在途时
@@ -806,7 +832,7 @@ export const usePlayer = create<Props & Actions>()(
 
             // songId 提前写：列表当前行立即高亮；旧歌词一并清空，避免新歌短暂显示旧词
             set(
-              {playerObj: {} as IPlayerObj, songId: id, lyric: new Map()},
+              {playerObj: {} as IPlayerObj, songId: id, lyric: []},
               false,
               "清空播放器信息并设置音乐ID"
             )
@@ -839,11 +865,24 @@ export const usePlayer = create<Props & Actions>()(
               "歌曲加载完毕"
             )
 
-            // 歌词异步补齐，过期结果丢弃、失败只记日志
-            getLyric({id})
-              .then((lyricRes) => {
+            // 歌词异步补齐，过期结果丢弃、失败只记日志。
+            // 行歌词 / 译文 / 逐字都取自同一次 /lyric/new；
+            // 只有新接口没给行歌词时才兜底回旧 /lyric，正常路径仍是单请求。
+            getLyricNew({id})
+              .then((res) => (res.data.lrc?.lyric ? res : getLyric({id})))
+              .then((res) => {
                 if (isStale()) return
-                set({lyric: Utils.formatterLyric(lyricRes.data.lrc.lyric)}, false, "设置歌词")
+                set(
+                  {
+                    lyric: parseLyric(
+                      res.data.lrc?.lyric ?? "",
+                      res.data.tlyric?.lyric,
+                      res.data.yrc?.lyric
+                    )
+                  },
+                  false,
+                  "设置歌词"
+                )
               })
               .catch((error) => {
                 console.log("error", error)
@@ -888,39 +927,51 @@ export const usePlayer = create<Props & Actions>()(
           }, 3000)
         },
 
-        setPlayRecord: (playRecord) => {
-          set({playRecord})
+        setQueue: (queue) => {
+          set({queue}, false, "设置播放队列")
+        },
+        appendToQueue: (items) => {
+          const queue = get().queue
+          const existed = new Set(queue.map((item) => item.id))
+          const added = items.filter((item) => !existed.has(item.id))
+          // 必须生成新数组：直接 push 后 set 回同一引用，zustand Object.is 判等认为没变
+          if (added.length) set({queue: [...queue, ...added]}, false, "追加到播放队列")
+          return added.length
+        },
+        removeFromQueue: (id) => {
+          set({queue: get().queue.filter((item) => item.id !== id)}, false, "移出播放队列")
+        },
+        clearQueue: () => {
+          set({queue: []}, false, "清空播放队列")
         }
       }),
       {
         name: "playStore",
         // 播放进度每 300ms set 一次，持久化必须节流，否则每次 set 都会
         // 同步序列化歌词/播放历史并写 localStorage（见 @/help/storage）
-        storage: createThrottledJSONStorage(() => localStorage, {
-          reviver: (key, value: any) => {
-            if (key === "lyric") {
-              const storedMapArray = JSON.parse(value)
-              // 将数组转换为 Map 对象
-              const restoredMap = new Map(storedMapArray)
-              return restoredMap
-            }
-
-            return value
-          },
-          replacer: (key, value: any) => {
-            if (key === "lyric") {
-              const mapArray = Array.from(value)
-
-              // 将数组转换为 JSON 字符串
-              const mapString = JSON.stringify(mapArray)
-
-              // 将字符串存储到 localStorage
-              return mapString
-            }
-
-            return value
+        storage: createThrottledJSONStorage(() => localStorage),
+        /**
+         * v1：歌词由 Map<number, string[]> 换成按时间升序的 LyricLine[]。
+         * v0 存的是「Map 条目数组再 stringify 一次」的字符串，直接落到新字段上
+         * lyric 会变成 string，渲染时 .map 崩溃。歌词切歌即重拉，丢弃旧缓存零代价。
+         *
+         * v2：队列与历史分离。旧版 playRecord 从没被写过，真正当队列用的是
+         * playHistory（歌单页把整张 tracks 塞进去）。迁移时把它接管成 queue，
+         * playHistory 保留原数据继续当历史，用户不会丢当前播放列表。
+         */
+        version: 2,
+        migrate: (persisted, version) => {
+          // 迁移必须逐级累积：v0 用户要先补 v1 再补 v2，
+          // 早期版本直接 return 会让 v0 跳过队列迁移，丢掉当前播放列表
+          let state = persisted as Partial<Props> & {playRecord?: ISongsItem[]}
+          if (version < 1) state = {...state, lyric: []}
+          if (version < 2) {
+            const legacy = state.playRecord?.length ? state.playRecord : state.playHistory
+            const {playRecord: _dropped, ...rest} = state
+            state = {...rest, queue: legacy ?? []}
           }
-        }),
+          return state as Props
+        },
 
         partialize: (state) => {
           return {
@@ -930,7 +981,7 @@ export const usePlayer = create<Props & Actions>()(
             lyric: state.lyric,
             // 只裁落盘副本：保留最近 500 条（updatePlayRecord 追加在尾部），内存队列不受影响
             playHistory: state.playHistory.slice(-PERSIST_PLAY_HISTORY_LIMIT),
-            playRecord: state.playRecord,
+            queue: state.queue,
             songId: state.songId,
             songUrl: state.songUrl,
             volum: state.volum,
@@ -973,11 +1024,17 @@ export const useSetPlayerObj = () => usePlayer((state) => state.setPlayerObj)
 export const useSetShowPlayRecord = () => usePlayer((state) => state.setShowPlayRecord)
 export const useSetPlayRecordTip = () => usePlayer((state) => state.setPlayRecordTip)
 export const useSetPlayRate = () => usePlayer((state) => state.setPlayRate)
-export const useSetPlayRecord = () => usePlayer((state) => state.setPlayRecord)
+export const useSetQueue = () => usePlayer((state) => state.setQueue)
+
+export const useAppendToQueue = () => usePlayer((state) => state.appendToQueue)
+
+export const useRemoveFromQueue = () => usePlayer((state) => state.removeFromQueue)
+
+export const useClearQueue = () => usePlayer((state) => state.clearQueue)
 
 export const useSetShowPlayer = () => usePlayer((state) => state.setShowPlayer)
 
-export const usePlayRecord = () => usePlayer((state) => state.playRecord)
+export const useQueue = () => usePlayer((state) => state.queue)
 
 export const usePlayHistory = () => usePlayer((state) => state.playHistory)
 
@@ -985,44 +1042,34 @@ export const useGetSongInfo = () => usePlayer((state) => state.getSongInfo)
 
 export const useSongUrl = () => usePlayer((state) => state.songUrl)
 
-export const useSetPlayHistory = () => usePlayer((state) => state.setPlayHistory)
+export const useSeekRequest = () => usePlayer((state) => state.seekRequest)
+
+export const useSeekTo = () => usePlayer((state) => state.seekTo)
+
+export const useLyricBrowseTime = () => usePlayer((state) => state.lyricBrowseTime)
+
+export const useSetLyricBrowseTime = () => usePlayer((state) => state.setLyricBrowseTime)
 
 /**
- * 歌词时间戳数组缓存。
- * useActiveLyric 是选择器，store 每 set 一次（播放进度是 300ms 一次）就会被调用一次，
- * 旧实现每次都 `[...state.lyric.keys()]` 再 `filter` 建两个中间数组。
- * 这里按 Map 引用缓存展开结果：换歌（lyric 被整体替换）才重算一次。
+ * 当前歌词行下标。二分定位，O(log n) 且不产生中间数组——
+ * 本选择器每次 set（播放进度 300ms 一次）都会被调用。
+ * 返回数字而非文本：副歌重复句文本相同，用文本做高亮判据会同时点亮多行，
+ * 且 scrollToElement("._activeLyric") 永远跳到第一个匹配。
  */
-let lyricKeysCache: {map: Map<number, string[]> | null; keys: number[]} = {
-  map: null,
-  keys: []
-}
+export const useActiveLyricIndex = () =>
+  usePlayer((state) => {
+    const {lyric, playerObj} = state
+    if (!lyric.length) return -1
+    return findActiveIndex(lyric, playerObj?.playedSeconds ?? 0)
+  })
 
-const getLyricKeys = (lyric: Map<number, string[]>) => {
-  if (lyricKeysCache.map === lyric) return lyricKeysCache.keys
-  const keys = [...lyric.keys()]
-  lyricKeysCache = {map: lyric, keys}
-  return keys
-}
-
+/** 当前歌词行文本。底栏「词」只关心文本，保持原有返回类型 */
 export const useActiveLyric = () =>
   usePlayer((state) => {
     const {lyric, playerObj} = state
-    if (!lyric || lyric.size === 0) return undefined
-    const keys = getLyricKeys(lyric)
-    const played = playerObj?.playedSeconds ?? 0
-
-    // 语义与旧的 keys.filter(t => t <= played).at(-1) 完全一致
-    // （filter 保序，取最后一个满足项 ⇔ 从后往前扫到的第一个满足项），但不再产生中间数组
-    let idx = keys.length - 1
-    while (idx >= 0 && keys[idx] > played) idx--
-    if (idx < 0) return undefined
-
-    const target = lyric.get(keys[idx])
-    if (target && Array.isArray(target) && target.length === 2) {
-      return target.at(-1)
-    }
-    return lyric.get(keys[idx - 1])?.at(-1)
+    if (!lyric.length) return undefined
+    const idx = findActiveIndex(lyric, playerObj?.playedSeconds ?? 0)
+    return idx < 0 ? undefined : lyric[idx].text
   })
 
 export const useSimiSongList = () => usePlayer((state) => state.simiSongList)

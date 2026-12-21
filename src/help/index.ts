@@ -22,11 +22,6 @@ export interface PlayRecordItem {
   id?: number
   [propName: string]: any
 }
-export interface LiricInterface {
-  lyc?: string
-  time?: number
-}
-
 export interface CatListItemInterface {
   activity: boolean
   category: number
@@ -121,55 +116,6 @@ class Utils {
       return `0${index + 1}`
     }
     return index + 1
-  }
-
-  //歌词格式化
-  static formatterLyric(lyric: string) {
-    const MapLyric = new Map<number, string[]>()
-    if (!lyric) return MapLyric
-    lyric.split(/[\n]/g).forEach((item) => {
-      //去除空的内容
-      let temp: string[] = decodeURIComponent(item)
-        .split(/\[(.+?)\]/)
-        .filter((item) => item !== "")
-      if (temp.length !== 0) {
-        const time = this.formatterLyricTime(temp.at(0)!)
-        MapLyric.set(time, temp)
-      }
-    })
-
-    return MapLyric
-  }
-
-  //动态计算歌词长度
-  static lyricWidth(lyric: LiricInterface[]) {
-    //sort排序有问题，
-    if (!lyric) {
-      return 0
-    }
-    //八倍
-    return (
-      Math.max.apply(
-        Math,
-        lyric.map(function (o) {
-          return (o.lyc as string).length
-        })
-      ) * 8
-    )
-  }
-
-  //歌词时间格式化 00:00.000 -> 128 ms
-  static formatterLyricTime(timeStr: string): number {
-    if (!timeStr) {
-      return 0
-    }
-    const sp1 = timeStr.split(":")
-    const sp2 = sp1[1].split(".")
-
-    const minute = +sp1[0] * 60
-    const seconds = +sp2[0]
-    const ms = parseFloat(String(+sp2[1] / 1000))
-    return +(minute + seconds) + ms
   }
 
   //生成随机不重复ID
@@ -267,14 +213,17 @@ class Utils {
     let result = -1
     const index = source.findIndex((item) => item.id === target)
     const arr = [...new Array(source.length).keys()].filter((item) => item !== index)
-    if (playMode === PlayerModeEnum.order) {
-      // 顺序播放
-      result = index
-    } else if (playMode === PlayerModeEnum.random) {
+    if (playMode === PlayerModeEnum.random) {
       // 随机播放,只有一首时播放当前歌曲
       // 原写法 Math.random() * arr.length - 1 因运算符优先级会多减 1，
       // 再经 parseInt 截断后索引偏移、且可能取到 undefined
       result = source.length === 1 ? 0 : arr[Math.floor(Math.random() * arr.length)]
+    } else {
+      // 顺序 / 列表循环 / 单曲循环都按列表顺序定位。
+      // 原实现只认 order，listCycle 与 cycle 落到 -1，调用方兜底成 list[0]，
+      // 表现为这两种模式下点上下首永远跳回第一首。
+      // 单曲循环只影响播完后的自动续播，不影响手动切歌。
+      result = index
     }
     return result
   }

@@ -25,9 +25,9 @@ import {
 import {ListTable, Collection} from "./components"
 import {
   useGetSongInfo,
-  usePlayer,
   useSetPlayRecordTip,
-  useSetPlayHistory,
+  useSetQueue,
+  useAppendToQueue,
   ISongsItem,
   useIsRemind,
   useSetIsRemind
@@ -47,7 +47,8 @@ const PlayList = () => {
   const getSongInfo = useGetSongInfo()
   const getLikelist = useGetLikelist()
 
-  const setPlayHistory = useSetPlayHistory()
+  const setQueue = useSetQueue()
+  const appendToQueue = useAppendToQueue()
   const playListDetail = usePlayListDetailData(Number(id))!
   const getDetail = useGetDetail()
   const setPlayRecordTip = useSetPlayRecordTip()
@@ -76,7 +77,7 @@ const PlayList = () => {
     if (playListDetail?.playlist) {
       getSongInfo(playListDetail?.playlist?.tracks[0]?.id)
 
-      setPlayHistory(playListDetail?.playlist?.tracks as ISongsItem[])
+      setQueue(playListDetail?.playlist?.tracks as ISongsItem[])
       setPlayRecordTip("已开始播放")
       setIsOpen(false)
     }
@@ -103,16 +104,9 @@ const PlayList = () => {
   const onAdd: MouseEventHandler<HTMLSpanElement> = (e) => {
     e.stopPropagation()
     const tracks = playListDetail?.playlist?.tracks ?? []
-    // 回调内按需读取最新 playHistory，避免在组件顶层订阅导致每切歌整页重渲染
-    const playHistory = usePlayer.getState().playHistory
-    const existedIds = new Set(playHistory.map((item) => item.id))
-    const added = tracks.filter((item) => !existedIds.has(item.id)) as ISongsItem[]
-
-    // 必须生成新数组再 set：原来是对 playHistory 直接 push 后把同一引用 set 回去，
-    // zustand 用 Object.is 判等认为没有变化 → UI 不更新，且已污染 store 内部状态
-    if (added.length !== 0) {
-      setPlayHistory([...playHistory, ...added])
-    }
+    // 去重与「必须生成新数组再 set」都收进 store 的 appendToQueue，
+    // 页面不再自己读 getState 拼数组
+    appendToQueue(tracks as ISongsItem[])
     setPlayRecordTip("已添加到播放列表")
   }
 

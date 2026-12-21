@@ -1,7 +1,8 @@
 /** @format */
 
 export {default as useAlbumContent} from "./useAlbumContent"
-export {default as usePlayRecord} from "./usePlayRecord"
+export {default as useQueue} from "./useQueue"
+export {default as usePlayerControls} from "./usePlayerControls"
 export {default as useSearchDetail} from "./useSearchDetail"
 export {default as useDraggable} from "./useDraggable"
 export {default as useQuery} from "./useQuery"

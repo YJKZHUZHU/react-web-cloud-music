@@ -5,6 +5,19 @@
  * 这里在深色外观下做「字面量 → token」映射覆盖，避免逐文件改造 300+ 处硬编码色。
  * ========================================================================== */
 
+/* 环境光色标注册成可动画的自定义属性：封面换色时才能平滑过渡而不是硬切。
+   不支持 @property 的浏览器会忽略这段，退化为直接换色，不影响功能。 */
+@property --amb1 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: rgba(79, 124, 255, 0.14);
+}
+@property --amb2 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: rgba(79, 124, 255, 0.14);
+}
+
 :root {
   /* 主题色（applyThemeToDom 会覆写） */
   --accent: #169987;
@@ -15,6 +28,12 @@
   --r-s: 6px;
   --r-m: 10px;
   --r-l: 14px;
+
+  /* 动效缓动：与主题切换同一条减速曲线，大面积位移用它才不显得生硬 */
+  --ease-apple: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* 切歌时封面取色平滑呼吸 */
+  transition: --amb1 900ms var(--ease-apple), --amb2 900ms var(--ease-apple);
 
   /* 毛玻璃 */
   --glass-blur: 34px;

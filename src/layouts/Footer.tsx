@@ -10,31 +10,25 @@ import {
   CaretRightOutlined,
   PauseOutlined
 } from "@ant-design/icons"
-import {useLocation} from "@umijs/max"
 import classnames from "classnames"
-import {usePlayRecord} from "@/hooks"
+import {useQueue, usePlayerControls} from "@/hooks"
 import {Artists, Image, Like, ThemeIcon} from "@/components"
 import Utils from "@/help"
-import ReactPlayer from "react-player"
 import playList from "@/assets/footer/play-list.png"
 import playListActive from "@/assets/footer/play-list_active.png"
 import volumIcon from "@/assets/footer/volum.png"
 import soundOffIcon from "@/assets/footer/sound-off.png"
 import {
-  IPlayerObj,
-  PlayerModeEnum,
   useGetSongInfo,
   useIsPlay,
   useIsSoundOff,
   usePlayRecordTip,
   usePlayerMode,
-  usePlayerRate,
   usePlayedSeconds,
+  useSeekTo,
+  useLyricBrowseTime,
   useSetIsPlay,
-  useSetPlayRate,
-  useSetPlayRecordTip,
   useSetPlayerMode,
-  useSetPlayerObj,
   useSetShowPlayRecord,
   useSetShowPlayer,
   useSetVolum,
@@ -50,11 +44,6 @@ import {
 } from "@/store/player"
 import {MAP_PALYER_MODE, MAP_PALYER_MODE_NEXT, MAP_PALYER_MODE_TIP} from "@/constants/layout"
 import style from "./index.scss"
-
-enum PLAY_TYPE_ENUM {
-  prev,
-  next
-}
 
 interface Props {
   className?: string
@@ -72,42 +61,121 @@ const CurrentTime = memo(() => {
 })
 CurrentTime.displayName = "CurrentTime"
 
-interface ProgressBarProps {
-  playRef: React.RefObject<ReactPlayer>
+interface ScrubberProps {
   disabled: boolean
   max?: number
 }
 
 /**
- * 进度条。
- * 1) 只订阅 playedSeconds 原始值，不订阅 playerObj 整个对象，避免拖拽/进度互相打架；
- * 2) 拖动期间用本地 dragValue 接管显示值，松手（onChangeComplete）才 seekTo——
- *    原先在 onChange 里逐像素 seekTo 会触发 seek/缓冲风暴，且受控 value 与
- *    300ms 一次的进度回写互相覆盖导致进度跳动。
+ * 底栏进度条，交互对齐原型：
+ * 横跨整条底栏上沿的细线，hover / 拖拽时加粗并浮出滑块，拖拽时跟随指针显示目标时间。
+ *
+ * 与原型的一处刻意差异：原型在 pointermove 里逐次 seek，真实音频那样会触发
+ * seek/缓冲风暴（本仓库此前已踩过并改成松手才 seek）。这里保留原型的**视觉**手感
+ * ——填充与时间气泡实时跟手——但只在松手时下 seek 指令。
+ *
+ * 只订阅 playedSeconds 原始值，不订阅 playerObj 整个对象；拖拽期用本地 dragRatio
+ * 接管显示，避免与 300ms 一次的进度回写互相覆盖导致跳动。
  */
-const ProgressBar = memo(({playRef, disabled, max}: ProgressBarProps) => {
+const Scrubber = memo(({disabled, max}: ScrubberProps) => {
   const playedSeconds = usePlayedSeconds()
-  const [dragValue, setDragValue] = useState<number | null>(null)
+  const seekTo = useSeekTo()
+  const browseTime = useLyricBrowseTime()
+  const barRef = useRef<HTMLDivElement>(null)
+  const [dragRatio, setDragRatio] = useState<number | null>(null)
+
+  const duration = max ?? 0
+  const dragging = dragRatio !== null
+  const live = duration > 0 ? Math.min(1, Math.max(0, playedSeconds / duration)) : 0
+  const ratio = dragRatio ?? live
+
+  const ratioAt = (clientX: number) => {
+    const rect = barRef.current?.getBoundingClientRect()
+    if (!rect || rect.width === 0) return 0
+    return Math.min(1, Math.max(0, (clientX - rect.left) / rect.width))
+  }
+
+  const active = !disabled && duration > 0
+
+  const onPointerDown = (e: React.PointerEvent) => {
+    if (!active) return
+    setDragRatio(ratioAt(e.clientX))
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId)
+    } catch {
+      // 合成事件 / 非活跃 pointerId 会抛，吞掉不影响拖拽
+    }
+    e.preventDefault()
+  }
+
+  const onPointerMove = (e: React.PointerEvent) => {
+    if (!dragging) return
+    setDragRatio(ratioAt(e.clientX))
+  }
+
+  const onPointerUp = () => {
+    if (!dragging) return
+    seekTo((dragRatio as number) * duration)
+    setDragRatio(null)
+  }
 
   return (
-    <Slider
-      disabled={disabled}
-      value={dragValue ?? playedSeconds}
-      step={0.001}
-      min={0}
-      max={max}
-      onChange={(value) => setDragValue(value)}
-      onChangeComplete={(value) => {
-        playRef.current?.seekTo(value)
-        setDragValue(null)
-      }}
-      tooltip={{
-        formatter: null
-      }}
-    />
+    <div
+      ref={barRef}
+      role="slider"
+      aria-label="播放进度"
+      aria-valuemin={0}
+      aria-valuemax={Math.round(duration)}
+      aria-valuenow={Math.round(ratio * duration)}
+      aria-disabled={!active}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerCancel={onPointerUp}
+      className={classnames(
+        "group absolute left-0 right-0 top-0 z-[2] h-[8px] flex items-start touch-none",
+        active ? "cursor-pointer" : "cursor-default"
+      )}>
+      <div
+        className={classnames(
+          "w-full transition-all duration-150 bg-[var(--text-mute)] opacity-40",
+          dragging ? "h-[6px]" : "h-[3px] group-hover:h-[6px]"
+        )}>
+        <div
+          className={classnames(
+            "h-full bg-[var(--accent)] relative",
+            // 拖拽时要跟手，不能带过渡；播放中用等时长线性过渡把 300ms 台阶抹平
+            !dragging && "motion-progress"
+          )}
+          style={{width: `${ratio * 100}%`}}>
+          <span
+            className={classnames(
+              "absolute right-[-4px] top-[50%] translate-y-[-50%] w-[9px] h-[9px] rounded-full bg-[var(--accent)] transition-transform duration-150",
+              dragging ? "scale-100" : "scale-0 group-hover:scale-100"
+            )}
+          />
+        </div>
+      </div>
+
+      {/* 歌词浏览游标：在看别处，但播放没停 */}
+      {browseTime !== null && duration > 0 && (
+        <span
+          className="absolute top-0 h-[6px] w-[2px] bg-[var(--text-strong)] opacity-70 pointer-events-none"
+          style={{left: `${Math.min(1, browseTime / duration) * 100}%`}}
+        />
+      )}
+
+      {dragging && (
+        <span
+          className="absolute top-[-24px] translate-x-[-50%] px-[6px] py-[2px] rounded-[5px] text-[10px] whitespace-nowrap pointer-events-none bg-[var(--text-strong)] text-[var(--surface)]"
+          style={{left: `${ratio * 100}%`}}>
+          {Utils.formatSeconds(ratio * duration * 1000)}
+        </span>
+      )}
+    </div>
   )
 })
-ProgressBar.displayName = "ProgressBar"
+Scrubber.displayName = "Scrubber"
 
 /**
  * 当前歌词行。
@@ -126,7 +194,7 @@ const ActiveLyricText = memo(() => {
 ActiveLyricText.displayName = "ActiveLyricText"
 
 /**
- * 音量条。与 ProgressBar 同款：拖动期用本地 dragValue 接管显示值，
+ * 音量条。与 Scrubber 同款思路：拖动期用本地 dragValue 接管显示值，
  * 松手（onChangeComplete）才写 store——原先 onChange 逐像素 setVolum，
  * 每个像素都带动整条 Footer 重渲染并触发一次节流落盘。
  */
@@ -153,9 +221,8 @@ VolumeSlider.displayName = "VolumeSlider"
 
 const Footer = memo((props: Props) => {
   const {className} = props
-  const location = useLocation()
-  const playRef = useRef<ReactPlayer>(null)
-  const list = usePlayRecord()
+  const list = useQueue()
+  const {playPrev, playNext} = usePlayerControls()
   const volum = useVolum()
   const setVolum = useSetVolum()
   const isSoundOff = useIsSoundOff()
@@ -167,14 +234,10 @@ const Footer = memo((props: Props) => {
   const songObj = useSongObj()
   const showPlayer = useShowPlayer()
   const playerMode = usePlayerMode()
-  const playerRate = usePlayerRate()
   const setIsPlay = useSetIsPlay()
   const getSongInfo = useGetSongInfo()
-  const setPlayerObj = useSetPlayerObj()
   const setShowPlayRecord = useSetShowPlayRecord()
-  const setPlayRecordTip = useSetPlayRecordTip()
   const setShowPlayer = useSetShowPlayer()
-  const setPlayRate = useSetPlayRate()
   const setPlayerMode = useSetPlayerMode()
   const prevVolum = useRef(0)
   const showCurrentLyric = useShowCurrentLyric()
@@ -206,48 +269,6 @@ const Footer = memo((props: Props) => {
       }
       message.info("暂无可播放的歌曲")
     }
-  }
-
-  // 播放结束的操作
-  const onEnded = () => {
-    const {getSecondsLoaded, getCurrentTime} = playRef.current!
-    if (parseInt(String(getSecondsLoaded()), 10) === parseInt(String(getCurrentTime()), 10)) {
-      // 单曲循环
-      if (playerMode === PlayerModeEnum.cycle) {
-        return getSongInfo(songId)
-      }
-      // 顺序或者随机播放，触发下一首点击事件
-      onPlay(PLAY_TYPE_ENUM.next)
-    }
-  }
-  const onProgress = (state: IPlayerObj) => {
-    setPlayerObj(state)
-  }
-
-  const onPlay = (type: PLAY_TYPE_ENUM) => {
-    if (!songUrl) {
-      return message.info("没有能播放的歌曲")
-    }
-    // type: 0上一首 type:1 下一首
-    let newSongId: string | number = ""
-    const index = Utils.findIndex(list, songId as number, playerMode)
-    if (index === -1) {
-      newSongId = list[0]["id"]
-    } else {
-      if (+playerMode === PlayerModeEnum.order) {
-        // 顺序播放以及循环播放
-        if (type === PLAY_TYPE_ENUM.prev) {
-          newSongId = index === 0 ? list[list.length - 1]["id"] : list[index - 1]["id"]
-        } else if (type === PLAY_TYPE_ENUM.next) {
-          newSongId = index === list.length - 1 ? list[0]["id"] : list[index + 1]["id"]
-        }
-        // 统一走分支外那一次 getSongInfo：原先这里重复调用，同 id 连发两条请求链
-      } else if (+playerMode === PlayerModeEnum.random) {
-        // 随机播放
-        newSongId = list[index]["id"]
-      }
-    }
-    getSongInfo(Number(newSongId))
   }
 
   const renderMusicInfo = (visible: boolean) => {
@@ -297,28 +318,22 @@ const Footer = memo((props: Props) => {
 
   return (
     <footer className={classnames(style._footer, "glass-surface", className)} id="_footer">
+      <Scrubber disabled={!songUrl} max={songObj?.songTime} />
       {renderMusicInfo(!!Object.keys(songObj).length)}
 
       <div className="flex-1 flex gap-[16px]">
-        <div className="flex flex-col w-[650px]">
+        <div className="flex flex-col justify-center w-[650px]">
           <div className="flex items-center gap-[60px] self-center">
             <Like id={songId} />
-            <StepBackwardOutlined
-              className="text-[30px]"
-              onClick={() => onPlay(PLAY_TYPE_ENUM.prev)}
-            />
+            <StepBackwardOutlined className="text-[30px]" onClick={playPrev} />
 
             {isPlay ? (
               <PauseOutlined className="text-[30px]" onClick={onPlayBtn} />
             ) : (
               <CaretRightOutlined className="text-[30px]" onClick={onPlayBtn} />
             )}
-            <StepForwardOutlined
-              className="text-[30px]"
-              onClick={() => onPlay(PLAY_TYPE_ENUM.next)}
-            />
+            <StepForwardOutlined className="text-[30px]" onClick={playNext} />
           </div>
-          <ProgressBar playRef={playRef} disabled={!songUrl} max={songObj?.songTime} />
         </div>
         {showCurrentLyric && <ActiveLyricText />}
 
@@ -378,19 +393,6 @@ const Footer = memo((props: Props) => {
         </div>
       </div>
 
-      <ReactPlayer
-        playsinline
-        url={songUrl}
-        playing={isPlay}
-        style={{display: "none"}}
-        volume={volum / 100}
-        playbackRate={playerRate}
-        onProgress={onProgress}
-        onEnded={onEnded}
-        loop={playerMode === PlayerModeEnum.cycle}
-        progressInterval={300}
-        ref={playRef}
-      />
     </footer>
   )
 })
