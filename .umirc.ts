@@ -45,7 +45,7 @@ export default defineConfig({
   //   loading: '@/components/Loading/index'
   // },
   routes: routes,
-  // ripple.js 改为在 src/layouts/PlayerLayout.tsx 内动态注入（仅播放面板用到，76.8KB）
+  // 黑胶动效已改为 React 组件 src/layouts/VinylRipple.tsx（canvas + rAF），不再动态注入 public/ripple.js
   title: "豆芽音乐",
   autoprefixer: {},
   // targets: {

@@ -31,32 +31,7 @@ import {
 import {useThemeCoverStyle} from "@/store/theme"
 import {LyricLine, LyricWord, litCharCount} from "@/help/lyric"
 import {CommentTypeEnum} from "@/types/comment"
-
-/**
- * ripple.js（76.8KB）原先挂在 .umirc 的 `scripts` 上，每个页面（含登录页）都要下载解析，
- * 但只有这里用得到。改为随本组件动态注入——本组件本身已是懒挂载，两者叠加后
- * 只有真正打开过播放面板的用户才会付出这份开销。
- */
-let rippleLoader: Promise<void> | null = null
-
-const loadRipple = () => {
-  if (typeof window !== "undefined" && window.Ripple) return Promise.resolve()
-  if (!rippleLoader) {
-    rippleLoader = new Promise<void>((resolve, reject) => {
-      const el = document.createElement("script")
-      el.src = "/ripple.js"
-      el.async = true
-      el.onload = () => resolve()
-      el.onerror = () => {
-        // 加载失败要清空缓存，否则后续永远拿不到 Ripple
-        rippleLoader = null
-        reject(new Error("ripple.js 加载失败"))
-      }
-      document.body.appendChild(el)
-    })
-  }
-  return rippleLoader
-}
+import VinylRipple from "./VinylRipple"
 
 interface Props {
   className?: string
@@ -523,59 +498,12 @@ const PlayerLayout = (props: Props) => {
   const setShowPlayer = useSetShowPlayer()
   const coverStyle = useThemeCoverStyle()
 
-  const rippleRef = useRef<RippleReturn | null>(null)
-
-  // ripple 脚本异步到位，用 ref 存最新的封面与播放态，创建完成后补一次，避免首帧丢封面/不动效
-  const bgRef = useRef<string>("")
-  const isPlayRef = useRef(false)
-
-  const applyRippleCover = () => {
-    if (!rippleRef.current || !bgRef.current) return
-    rippleRef.current.setCover(`${bgRef.current}?param=400y400`)
-    rippleRef.current.cancelAnimate()
-  }
-
-  const initRipple = () => {
-    loadRipple()
-      .then(() => {
-        // 脚本异步到位期间用户可能已切到方形，#ripple 已卸载：
-        // 此时创建实例会绑到不存在的节点上，并留下一个挡住后续重建的脏 ref
-        if (rippleRef.current || !document.getElementById("ripple")) return
-        rippleRef.current = new window.Ripple(
-          "#ripple",
-          Object.assign({cover: "/", rippleColor: "#ffffff"})
-        )
-        applyRippleCover()
-        if (isPlayRef.current) rippleRef.current.animate()
-      })
-      .catch((error) => console.log("error", error))
-  }
-
-  /**
-   * 水波纹只存在于黑胶形态：#ripple 节点随形态挂载/卸载。
-   * 离开黑胶必须停动效并丢弃实例——否则切回来时 initRipple 因 ref 非空直接 return，
-   * 旧实例仍绑在已被移除的节点上，封面再也不显示。
-   */
-  useEffect(() => {
-    if (coverStyle === "vinyl") {
-      initRipple()
-      return
-    }
-    rippleRef.current?.cancelAnimate()
-    rippleRef.current = null
-  }, [coverStyle])
-
-  useEffect(() => {
-    bgRef.current = songObj.backgroundImg ?? ""
-    applyRippleCover()
-  }, [songObj.backgroundImg])
-
-  useEffect(() => {
-    isPlayRef.current = isPlay
-    if (rippleRef.current) {
-      isPlay ? rippleRef.current.animate() : rippleRef.current.cancelAnimate()
-    }
-  }, [isPlay])
+  // 黑胶涟漪封面：换歌时 ?param 保证清晰度，与原版一致
+  const rippleCover = songObj.backgroundImg
+    ? `${songObj.backgroundImg}?param=400y400`
+    : ""
+  // 波纹开关：默认关闭，打开后黑胶在旋转基础上叠加扩散涟漪
+  const [showRipples, setShowRipples] = useState(false)
 
   return (
     <Flex
@@ -612,7 +540,18 @@ const PlayerLayout = (props: Props) => {
                     className={classnames(
                       "w-[300px] h-[300px] bg-[var(--surface-2)] bg-gradient-to-br from-[#333540] from-10% via-[#070708] via-50%  to-[#333540] to-90%  flex justify-center items-center rounded-[50%] m-[10px]"
                     )}>
-                    <div id="ripple" className={classnames("!w-[300px] !h-[300px]")} />
+                    <VinylRipple
+                      size={300}
+                      radius={90}
+                      playing={isPlay}
+                      cover={rippleCover}
+                      rippleColor="#ffffff"
+                      centerColor="#0d0d0d"
+                      borderColor="rgba(255,255,255,.12)"
+                      borderWidth={4}
+                      rippleWidth={3}
+                      pointRadius={6}
+                    />
                   </div>
                 </div>
               </>
