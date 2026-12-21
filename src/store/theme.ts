@@ -10,7 +10,8 @@ import {
   IThemeState,
   RadiusKey,
   SkinKey,
-  ThemeMode
+  ThemeMode,
+  CoverStyleKey
 } from "@/help/theme"
 
 export interface IThemeStore extends IThemeState {
@@ -20,6 +21,7 @@ export interface IThemeStore extends IThemeState {
   setGlass: (glass: boolean) => void
   setGlassBlur: (blur: number) => void
   setRadius: (radius: RadiusKey) => void
+  setCoverStyle: (coverStyle: CoverStyleKey) => void
   reset: () => void
 }
 
@@ -34,6 +36,7 @@ export const useThemeStore = create<IThemeStore>()(
         set((s) => ({glass, glassBlur: glass && s.glassBlur <= 0 ? 34 : s.glassBlur})),
       setGlassBlur: (glassBlur) => set({glassBlur, glass: glassBlur > 0}),
       setRadius: (radius) => set({radius}),
+      setCoverStyle: (coverStyle) => set({coverStyle}),
       reset: () => set({...DEFAULT_THEME})
     }),
     {
@@ -46,3 +49,4 @@ export const useThemeStore = create<IThemeStore>()(
 export const useThemeMode = () => useThemeStore((s) => s.mode)
 export const useThemeGlass = () => useThemeStore((s) => s.glass)
 export const useThemeRadius = () => useThemeStore((s) => s.radius)
+export const useThemeCoverStyle = () => useThemeStore((s) => s.coverStyle)

@@ -89,11 +89,6 @@ em {
     hsla(0, 0%, 100%, 0.6) 85%,
     hsla(0, 0%, 100%, 0)
   );
-
-  .bscroll-indicator {
-    border: none !important;
-    background: var(--scrollbar-color) !important;
-  }
 }
 
 // 滚动条
@@ -161,4 +156,88 @@ em {
 .ant-menu-vertical-right .ant-menu-submenu-title,
 .ant-menu-inline .ant-menu-submenu-title {
   margin-top: 0 !important;
+}
+
+/* ==========================================================================
+   播放器动效
+   面板 / 抽屉这类大面积位移，用较长时长 + 减速曲线；
+   Tailwind 默认的 150ms 线性过渡在这个尺度上会显得生硬。
+   ========================================================================== */
+/* 沉浸面板内的封面动态色：AmbientCover 把取色写进 --amb1/--amb2，
+   这里在歌词与封面背后再铺一层，让整块面板跟着当前歌曲变主题。
+   面板自身是不透明面，全局 .app-amb 透不进来，所以要在面板内单独铺。 */
+.player-amb {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(58% 62% at 22% 42%, var(--amb1), transparent 66%),
+    radial-gradient(64% 70% at 88% 88%, var(--amb2), transparent 64%),
+    radial-gradient(50% 50% at 70% 8%, var(--amb1), transparent 62%);
+}
+
+.motion-panel {
+  transition: transform 420ms var(--ease-apple), opacity 300ms var(--ease-apple);
+}
+
+.motion-drawer {
+  transition: height 360ms var(--ease-apple);
+}
+
+.motion-arm {
+  transition: transform 500ms var(--ease-apple);
+}
+
+.motion-lyric {
+  transition: opacity 320ms var(--ease-apple), filter 320ms var(--ease-apple),
+    font-size 320ms var(--ease-apple), color 320ms var(--ease-apple);
+}
+
+/* 进度每 300ms 回写一次，等时长的线性过渡把台阶抹平成连续推进 */
+.motion-progress {
+  transition: width 300ms linear;
+}
+
+@keyframes cover-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.cover-in {
+  animation: cover-in 420ms var(--ease-apple) both;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.fade-in {
+  animation: fade-in 320ms var(--ease-apple) both;
+}
+
+/* 系统开了「减少动态效果」就全部关掉，只保留状态切换本身 */
+@media (prefers-reduced-motion: reduce) {
+  .motion-panel,
+  .motion-drawer,
+  .motion-arm,
+  .motion-lyric,
+  .motion-progress {
+    transition: none !important;
+  }
+
+  .cover-in,
+  .fade-in {
+    animation: none !important;
+  }
 }

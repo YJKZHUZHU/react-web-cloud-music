@@ -8,6 +8,7 @@ enum FetchEnum {
   checkMusic = '/check/music',
   songDetail = '/song/detail',
   lyric = '/lyric',
+  lyricNew = '/lyric/new',
   simiSong = '/simi/song',
   simiPlaylist = '/simi/playlist'
 }
@@ -35,6 +36,11 @@ export const getSongDetail = (data: { ids: number, }) => {
 }
 export const getLyric = (data: { id: number, }) => {
   return service<ILyrics>(FetchEnum.lyric, data)
+}
+
+/** 逐字歌词。只取 yrc 字段，行歌词与译文仍走 /lyric，避免改动已验证的链路 */
+export const getLyricNew = (data: { id: number, }) => {
+  return service<ILyrics>(FetchEnum.lyricNew, data)
 }
 
 

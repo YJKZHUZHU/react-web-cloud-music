@@ -1,7 +1,7 @@
 /** @format */
 
 import {usePlayer} from "@/store/player"
-import {FC} from "react"
+import {FC, ReactNode} from "react"
 import playing from "@/assets/playing.png"
 import classNames from "classnames"
 import ThemeIcon from "@/components/ThemeIcon"
@@ -9,6 +9,7 @@ import ThemeIcon from "@/components/ThemeIcon"
 interface Props {
   id: string | number
   className?: string
+  children?: ReactNode
 }
 const PlayStatus: FC<Props> = (props) => {
   const {id, className, children} = props

@@ -7,7 +7,9 @@ import {useApp} from "@/hooks"
 import {useSetIsPlay, useShowPlayer} from "@/store/player"
 import classNames from "classnames"
 import {useSetActiveMenu} from "@/store/app"
-import PlayHistoryLayout from "./PlayHistoryLayout"
+import QueuePane from "./QueuePane"
+import PlayerEngine from "./PlayerEngine"
+import AmbientCover from "./AmbientCover"
 import Footer from "./Footer"
 import {Header, Aside, TagsView} from "./components"
 import {MenuKeyEnum} from "@/constants/layout"
@@ -72,9 +74,13 @@ const BasicLayout: FC = () => {
         </div>
       </Flex>
 
+      {/* 播放内核常驻：不随任何一块 UI 挂载/卸载，seek 由 store 指令驱动 */}
+      <PlayerEngine />
+      {/* 封面取色 → 全局环境光，不渲染 DOM */}
+      <AmbientCover />
       <Footer
         className={classNames(
-          "transition-transform",
+          "motion-panel",
           showFooter ? "transform-none" : "translate-y-[80px]"
         )}
       />
@@ -83,7 +89,7 @@ const BasicLayout: FC = () => {
           <PlayerLayout />
         </Suspense>
       )}
-      <PlayHistoryLayout />
+      <QueuePane />
     </Flex>
   )
 }

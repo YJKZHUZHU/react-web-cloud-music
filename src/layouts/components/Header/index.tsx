@@ -1,6 +1,6 @@
 /** @format */
 
-import {FC, useEffect, useState} from "react"
+import {FC, PropsWithChildren, useEffect, useState} from "react"
 import {history} from "@umijs/max"
 import {UserContent, Search, AddSongList} from "./components"
 import ThemeSettings from "@/components/ThemeSettings"
@@ -12,7 +12,7 @@ import styles from "./index.scss"
 import {Flex} from "antd"
 import {DownOutlined, LeftOutlined, RightOutlined} from "@ant-design/icons"
 
-const Header: FC = ({children}) => {
+const Header: FC<PropsWithChildren> = ({children}) => {
   // 只订阅「能否前进/后退」布尔值：整数组订阅会让每次路由切换都重渲染整个工具栏。
   // 同时去掉 useLocation 订阅（点击时用 history.location 取当前路径），
   // 路由切换不再触发 Header 重渲染，配合子组件 memo 让工具栏保持静止。
