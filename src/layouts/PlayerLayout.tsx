@@ -568,6 +568,19 @@ const PlayerLayout = (props: Props) => {
               />
             )}
           </div>
+          {coverStyle === "vinyl" && (
+            <button
+              type="button"
+              onClick={() => setShowRipples((v) => !v)}
+              className="flex items-center gap-[8px] h-[28px] px-[14px] rounded-[14px] text-[12px] font-[600] cursor-pointer bg-[var(--surface)] border border-[var(--border-weak)] text-[var(--text-strong)]">
+              <span
+                className={classnames(
+                  "w-[8px] h-[8px] rounded-[50%] transition-colors",
+                  showRipples ? "bg-[var(--text-brand)]" : "bg-[var(--text-sub)] opacity-40"
+                )} />
+              波纹
+            </button>
+          )}
           <Flex vertical align="center" gap={8} key={songObj.name} className="fade-in">
             <span className="text-[21px] font-[700] text-[var(--text-brand)]">{songObj.name}</span>
             <Artists data={songObj.singerArr!} />
