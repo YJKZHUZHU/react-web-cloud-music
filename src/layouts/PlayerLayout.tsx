@@ -551,6 +551,7 @@ const PlayerLayout = (props: Props) => {
                       borderWidth={4}
                       rippleWidth={3}
                       pointRadius={6}
+                      showRipples={showRipples}
                     />
                   </div>
                 </div>
