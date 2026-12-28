@@ -2,6 +2,8 @@
 
 export {default as Artists} from "./Artists"
 
+export {default as SongTags} from "./SongTags"
+
 export {default as PlayIcon} from "./PlayIcon"
 
 export {default as SimiItem} from "./SimiItem"

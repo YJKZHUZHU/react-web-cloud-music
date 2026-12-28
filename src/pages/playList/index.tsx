@@ -75,7 +75,7 @@ const PlayList = () => {
 
   const onPlay = () => {
     if (playListDetail?.playlist) {
-      getSongInfo(playListDetail?.playlist?.tracks[0]?.id)
+      getSongInfo(playListDetail?.playlist?.tracks[0]?.id, undefined, playListDetail.playlist.name)
 
       setQueue(playListDetail?.playlist?.tracks as ISongsItem[])
       setPlayRecordTip("已开始播放")
@@ -140,6 +140,7 @@ const PlayList = () => {
             data={playListDetail?.playlist.tracks! || []}
             loading={loading}
             height={listHeight}
+            source={playListDetail?.playlist?.name}
           />
         )
       },

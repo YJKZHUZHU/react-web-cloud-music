@@ -1,18 +1,21 @@
 /** @format */
 
-import {useRef, memo, useMemo, useState} from "react"
-import {Slider, Tooltip, message, Flex} from "antd"
+import {useEffect, useRef, memo, useMemo, useState} from "react"
+import {Slider, Tooltip, message, Flex, Modal} from "antd"
 import {
   FullscreenOutlined,
   FullscreenExitOutlined,
   StepBackwardOutlined,
   StepForwardOutlined,
   CaretRightOutlined,
+  HeartOutlined,
+  MessageOutlined,
   PauseOutlined
 } from "@ant-design/icons"
 import classnames from "classnames"
 import {useQueue, usePlayerControls} from "@/hooks"
-import {Artists, Image, Like, ThemeIcon} from "@/components"
+import {Artists, Comment, Image, Like, SongTags, ThemeIcon} from "@/components"
+import {usePlaylistDetail} from "@/store/playlistDetail"
 import Utils from "@/help"
 import playList from "@/assets/footer/play-list.png"
 import playListActive from "@/assets/footer/play-list_active.png"
@@ -43,6 +46,9 @@ import {
   useActiveLyric
 } from "@/store/player"
 import {MAP_PALYER_MODE, MAP_PALYER_MODE_NEXT, MAP_PALYER_MODE_TIP} from "@/constants/layout"
+import {commentNew} from "@/api/comment"
+import {getMusicDetail} from "@/api/plyer"
+import {CommentTypeEnum} from "@/types/comment"
 import style from "./index.scss"
 
 interface Props {
@@ -50,16 +56,15 @@ interface Props {
 }
 
 /**
- * 当前播放时间。
- * 单独成组件是为了把「每 300ms 一次进度更新」的重渲染范围缩到这一个 <span>，
- * 原先它在 Footer 内部渲染期直接读 playRef.current.getCurrentTime()——
- * 既不可靠（首帧 ref 为 null 得到 NaN），又依赖整个 Footer 跟着进度重渲染才有变化。
+ * 计数格式化：<1000 原样；1000~9999 显示 999+；≥1万 显示「Nw+」（按万向下取整，
+ * 1万→1w+、2万→2w+、3.5万→3w+，不设上限）。仅本文件用，不改公共 Utils。
  */
-const CurrentTime = memo(() => {
-  const playedSeconds = usePlayedSeconds()
-  return <span>{Utils.formatSeconds(playedSeconds * 1000)}</span>
-})
-CurrentTime.displayName = "CurrentTime"
+const formatCount = (n: number): string => {
+  const num = Math.max(0, Math.floor(Number(n) || 0))
+  if (num >= 1e4) return `${Math.floor(num / 1e4)}w+`
+  if (num >= 1000) return "999+"
+  return String(num)
+}
 
 interface ScrubberProps {
   disabled: boolean
@@ -83,11 +88,15 @@ const Scrubber = memo(({disabled, max}: ScrubberProps) => {
   const browseTime = useLyricBrowseTime()
   const barRef = useRef<HTMLDivElement>(null)
   const [dragRatio, setDragRatio] = useState<number | null>(null)
+  // 未拖拽时指针在进度条上的位置：hover 也浮出时间气泡
+  const [hoverRatio, setHoverRatio] = useState<number | null>(null)
 
   const duration = max ?? 0
   const dragging = dragRatio !== null
   const live = duration > 0 ? Math.min(1, Math.max(0, playedSeconds / duration)) : 0
   const ratio = dragRatio ?? live
+  // 气泡跟随的位置：拖拽中用拖点，否则用 hover 点
+  const bubbleRatio = dragging ? dragRatio : hoverRatio
 
   const ratioAt = (clientX: number) => {
     const rect = barRef.current?.getBoundingClientRect()
@@ -108,15 +117,30 @@ const Scrubber = memo(({disabled, max}: ScrubberProps) => {
     e.preventDefault()
   }
 
-  const onPointerMove = (e: React.PointerEvent) => {
-    if (!dragging) return
-    setDragRatio(ratioAt(e.clientX))
+  const onPointerEnter = (e: React.PointerEvent) => {
+    if (!active) return
+    setHoverRatio(ratioAt(e.clientX))
   }
 
-  const onPointerUp = () => {
+  const onPointerMove = (e: React.PointerEvent) => {
+    if (!active) return
+    const r = ratioAt(e.clientX)
+    if (dragging) setDragRatio(r)
+    else setHoverRatio(r)
+  }
+
+  const onPointerLeave = () => {
+    // 拖拽中指针被 capture，不因移出隐藏；非拖拽时移出即收起气泡
+    if (!dragging) setHoverRatio(null)
+  }
+
+  const onPointerUp = (e?: React.PointerEvent) => {
     if (!dragging) return
-    seekTo((dragRatio as number) * duration)
+    const r = dragRatio as number
+    seekTo(r * duration)
     setDragRatio(null)
+    // 松手后仍停在进度条上则保留气泡（位置为松手点），否则收起
+    setHoverRatio(e ? ratioAt(e.clientX) : null)
   }
 
   return (
@@ -128,8 +152,10 @@ const Scrubber = memo(({disabled, max}: ScrubberProps) => {
       aria-valuemax={Math.round(duration)}
       aria-valuenow={Math.round(ratio * duration)}
       aria-disabled={!active}
-      onPointerDown={onPointerDown}
+      onPointerEnter={onPointerEnter}
       onPointerMove={onPointerMove}
+      onPointerLeave={onPointerLeave}
+      onPointerDown={onPointerDown}
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
       className={classnames(
@@ -165,11 +191,11 @@ const Scrubber = memo(({disabled, max}: ScrubberProps) => {
         />
       )}
 
-      {dragging && (
+      {active && bubbleRatio !== null && (
         <span
           className="absolute top-[-24px] translate-x-[-50%] px-[6px] py-[2px] rounded-[5px] text-[10px] whitespace-nowrap pointer-events-none bg-[var(--text-strong)] text-[var(--surface)]"
-          style={{left: `${ratio * 100}%`}}>
-          {Utils.formatSeconds(ratio * duration * 1000)}
+          style={{left: `${(bubbleRatio as number) * 100}%`}}>
+          {`${Utils.formatSeconds((bubbleRatio as number) * duration * 1000)} / ${Utils.formatSeconds(duration * 1000)}`}
         </span>
       )}
     </div>
@@ -243,6 +269,42 @@ const Footer = memo((props: Props) => {
   const showCurrentLyric = useShowCurrentLyric()
   const setShowCurrentLyric = useSetShowCurrentLyric()
 
+  // 底部的喜欢数 / 评论数：随当前歌曲异步取，各自失败回退 0
+  const [songCounts, setSongCounts] = useState<{like: number; comment: number}>({like: 0, comment: 0})
+  useEffect(() => {
+    if (!songId) {
+      setSongCounts({like: 0, comment: 0})
+      return
+    }
+    let alive = true
+    const id = Number(songId)
+    // 喜欢数：/music/detail 的 likedCount；评论数：/comment/new 的 totalCount（与弹窗「最新评论」一致）。互不阻塞
+    getMusicDetail({id})
+      .then((res) => alive && setSongCounts((s) => ({...s, like: res?.data?.data?.likedCount ?? 0})))
+      .catch(() => {})
+    commentNew({id, type: CommentTypeEnum.music, pageNo: 1, pageSize: 1})
+      .then((res) => alive && setSongCounts((s) => ({...s, comment: res?.data?.totalCount ?? 0})))
+      .catch(() => {})
+    return () => {
+      alive = false
+    }
+  }, [songId])
+
+  // 点底部心形收藏时，喜欢数即时 ±1：仅「同一首歌 + liked 翻转」才计，换歌以服务端值为准
+  const likedNow = usePlaylistDetail((s) => (songId ? s.likeSet.has(Number(songId)) : false))
+  const likedRef = useRef<{id: number | null; liked: boolean}>({id: null, liked: false})
+  useEffect(() => {
+    const cur = {id: songId ? Number(songId) : null, liked: likedNow}
+    const prev = likedRef.current
+    if (prev.id === cur.id && prev.liked !== cur.liked) {
+      setSongCounts((c) => ({...c, like: Math.max(0, c.like + (cur.liked ? 1 : -1))}))
+    }
+    likedRef.current = cur
+  }, [likedNow, songId])
+
+  // 评论数点击弹窗
+  const [commentOpen, setCommentOpen] = useState(false)
+
   const modeTip = useMemo(() => {
     return MAP_PALYER_MODE_TIP.get(playerMode)!
   }, [playerMode])
@@ -300,17 +362,40 @@ const Footer = memo((props: Props) => {
           />
           {showPlayer ? <FullscreenOutlined className={style.full} /> : <FullscreenExitOutlined />}
         </div>
-        <div className="flex flex-col flex-1 gap-[15px] justify-center">
-          <Flex align="center" gap={5}>
-            <span className="text-[var(--text-strong)] line-clamp-1">{songObj.name}</span>
-            <i className="text-[12px]">-</i>
-            <Artists max={2} data={songObj.singerArr!} className=" text-[12px]" />
+        <div className="flex flex-col flex-1 gap-[4px] justify-center min-w-0">
+          <Flex align="center" gap={6} className="min-w-0 w-full">
+            <span className="text-[var(--text-strong)] truncate min-w-0">{songObj.name}</span>
+            <SongTags fee={songObj.fee} mv={songObj.mv} showMv={false} />
           </Flex>
-          <Flex align="center" gap={5} className=" text-[12px] self-baseline">
-            <CurrentTime />
-            <i>/</i>
-            <span> {Utils.formatSeconds(songObj.songTime! * 1000)}</span>
-          </Flex>
+          <Artists
+            max={2}
+            data={songObj.singerArr!}
+            className="w-full min-w-0 text-[12px]"
+            color="var(--text-sub)"
+            hoverColor="var(--text-strong)"
+          />
+        </div>
+        {/* 喜欢数 / 评论数：放在歌曲信息右侧、竖直居中（对齐整行） */}
+        <div className="flex items-center gap-[12px] text-[12px] text-[var(--text-sub)] shrink-0">
+          <span className="flex items-center gap-[4px]" title="喜欢数">
+            <HeartOutlined />
+            {formatCount(songCounts.like)}
+          </span>
+          <span
+            role="button"
+            tabIndex={songId ? 0 : -1}
+            onClick={() => songId && setCommentOpen(true)}
+            onKeyDown={(e) => {
+              if ((e.key === "Enter" || e.key === " ") && songId) setCommentOpen(true)
+            }}
+            className={classnames(
+              "flex items-center gap-[4px]",
+              songId && "cursor-pointer hover:text-[var(--text-strong)]"
+            )}
+            title="查看评论">
+            <MessageOutlined />
+            {formatCount(songCounts.comment)}
+          </span>
         </div>
       </div>
     )
@@ -393,6 +478,20 @@ const Footer = memo((props: Props) => {
         </div>
       </div>
 
+      {/* 评论数点击弹出的歌曲评论 */}
+      <Modal
+        open={commentOpen}
+        onCancel={() => setCommentOpen(false)}
+        footer={null}
+        centered
+        width={520}
+        destroyOnHidden
+        title={songObj.name ? `评论 · ${songObj.name}` : "评论"}
+        styles={{body: {maxHeight: "62vh", overflowY: "auto", paddingRight: 4}}}>
+        {commentOpen && songId && (
+          <Comment id={songId} type={CommentTypeEnum.music} immediate />
+        )}
+      </Modal>
     </footer>
   )
 })

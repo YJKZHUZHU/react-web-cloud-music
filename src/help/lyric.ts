@@ -88,6 +88,87 @@ export function parseLrc(raw: string): {time: number; text: string}[] {
   return out
 }
 
+/** 只判断某行是否带时间标签（非 /g，避免 lastIndex 状态干扰 .test） */
+const HAS_TIME_TAG = /\[\d{1,3}:\d{1,2}/
+
+/** 歌词元信息解析调试开关：需要排查时置 true，平时关掉 */
+const DEBUG_LYRIC_META = false
+
+/**
+ * 抽取歌词头部元信息（作词 / 作曲 / 编曲 / 制作人 / OP / SP 等）。
+ *
+ * NetEase 的 `/lyric/new` 里，`lrc.lyric` 与 `yrc.lyric` 都可能把这些信息以
+ * `{"t":0,"c":[{"tx":"作词: "},{"tx":"陈天佑","li":…}]}` 的 **JSON 行**放在**唱词之前**
+ * （注意：不是纯文本元信息行——lrc 里也长这样）。因此对两个字段用同一套按行分类：
+ * - `{` 开头 → 是元信息对象，解析后取各段 `c[].tx` 拼接（段键兜底 tx→lx→w）；
+ *   但带 `ws`（逐字时间轴）的是**唱词对象**，不是元信息，跳过；
+ * - `[` 开头 → 是真正的唱词行（lrc 的 `[mm:ss]` / yrc 的 `[ms,dur]`），
+ *   元信息都在唱词之前，遇到即**停止本来源**，避免把整首歌词误当元信息;
+ * - 其它非空文本 → 直接当无标签元信息行（兼容个别接口写法）。
+ * lrc / yrc 两路结果按「去空白整行」去重合并。
+ */
+export function parseLyricMeta(lrc: string, yrc?: string): string[] {
+  const out: string[] = []
+  const seen = new Set<string>()
+  const push = (raw: string) => {
+    const text = (raw || "").trim()
+    if (!text) return
+    const key = text.replace(/\s+/g, "")
+    if (seen.has(key)) return
+    seen.add(key)
+    out.push(text)
+  }
+  // c 段拼接成一行文本
+  const joinSeg = (c: unknown): string => {
+    if (!Array.isArray(c)) return ""
+    return c
+      .map((seg) => {
+        if (!seg || typeof seg !== "object") return ""
+        const s = seg as Record<string, unknown>
+        for (const k of ["tx", "lx", "w"]) {
+          if (typeof s[k] === "string") return s[k] as string
+        }
+        return ""
+      })
+      .join("")
+  }
+  // 元信息对象：有 c 数组，且不含逐字时间轴 ws（带 ws 的是唱词对象）
+  const isCreditObj = (obj: unknown): obj is {c: unknown[]} => {
+    if (!obj || typeof obj !== "object") return false
+    const c = (obj as {c?: unknown}).c
+    if (!Array.isArray(c)) return false
+    return c.every((seg) => !(seg && typeof seg === "object" && "ws" in (seg as object)))
+  }
+  const collect = (src?: string) => {
+    if (!src) return
+    for (const raw of src.split(/\r?\n/)) {
+      const line = raw.trim()
+      if (!line) continue
+      const ch = line[0]
+      if (ch === "[") break // 唱词开始，本来源的元信息已收集完
+      if (ch === "{") {
+        try {
+          const obj = JSON.parse(line)
+          if (isCreditObj(obj)) push(joinSeg(obj.c))
+        } catch {
+          /* 非法 JSON 行忽略 */
+        }
+      } else if (!HAS_TIME_TAG.test(line)) {
+        push(safeDecode(line)) // 无标签纯文本元信息
+      }
+    }
+  }
+
+  collect(lrc)
+  collect(yrc)
+
+  if (DEBUG_LYRIC_META) {
+    // eslint-disable-next-line no-console
+    console.log("[lyricMeta]", out, "| lrc.len:", lrc?.length ?? 0, "yrc.len:", yrc?.length ?? 0)
+  }
+  return out
+}
+
 /** 每字估算演唱时长（秒）。没有逐字时间轴时用它把行时长摊到字上 */
 export const PER_CHAR_SEC = 0.3
 /** 一行至少唱这么久，避免短句一闪而过 */

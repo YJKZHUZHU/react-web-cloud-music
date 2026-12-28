@@ -198,12 +198,28 @@ export const usePlaylistDetail = create<Props & Actions>()(
       }),
       {
         name: "playlistDetailStore",
-        storage: createJSONStorage(() => localStorage),
-        // 只持久化业务数据：loading / likeLoading 落盘会让「刷新前请求还在飞」
-        // 变成「刷新后 spinner 恒真」
+        // 兜底：localStorage 配额已满或隐私模式下写入失败时不让异常冒泡成 uncaught promise，
+        // 失败时清掉本 store 的旧键（可能残留旧版大体积详情），腾出空间供下次写入
+        storage: createJSONStorage(() => ({
+          getItem: (name) => localStorage.getItem(name),
+          setItem: (name, value) => {
+            try {
+              localStorage.setItem(name, value)
+            } catch (error) {
+              console.warn("playlistDetailStore 持久化失败，已清理旧缓存", error)
+              try {
+                localStorage.removeItem(name)
+              } catch {
+                // ignore
+              }
+            }
+          },
+          removeItem: (name) => localStorage.removeItem(name)
+        })),
+        // 只持久化 likelist：歌单详情（含数 MB 的 tracks）体积远超 localStorage 5MB 配额，
+        // 且 fetchedAt 不持久化、刷新后本来也要重新拉取，落盘只会触发 QuotaExceededError。
+        // loading / likeLoading 同样不落盘，避免「刷新前请求还在飞」变成「刷新后 spinner 恒真」
         partialize: (state) => ({
-          data: state.data,
-          cacheKeys: state.cacheKeys,
           likelist: state.likelist
         }),
         merge: (persistedState: any, currentState) => {

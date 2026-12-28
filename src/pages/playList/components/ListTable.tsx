@@ -15,10 +15,12 @@ interface TableListProps {
   loading: boolean
   /** 虚拟列表可视高度，由 playList 页按滚动容器高度减去页头/表头等固定 chrome 计算后传入 */
   height: number
+  /** 播放来源（一般为歌单名），点击行播放时透传给 getSongInfo */
+  source?: string
 }
 
 const TableList: FC<TableListProps> = (props) => {
-  const {data = [], loading, height = 0} = props
+  const {data = [], loading, height = 0, source} = props
   const getSongInfo = useGetSongInfo()
 
   return (
@@ -54,7 +56,7 @@ const TableList: FC<TableListProps> = (props) => {
             {(item: Track, index) => {
               return (
                 <Flex
-                  onClick={() => getSongInfo(item?.id)}
+                  onClick={() => getSongInfo(item?.id, undefined, source)}
                   gap={8}
                   align="center"
                   key={item.id}

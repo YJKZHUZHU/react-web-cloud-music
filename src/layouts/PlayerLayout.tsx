@@ -4,7 +4,7 @@ import {useEffect, useRef, useState, useCallback, useMemo, memo} from "react"
 import {history} from "@umijs/max"
 import classnames from "classnames"
 import {Flex, Spin} from "antd"
-import {Artists, Image} from "@/components"
+import {Artists, Image, SongTags} from "@/components"
 import {CaretRightOutlined} from "@ant-design/icons"
 import {Comment} from "@/components"
 import Utils from "@/help"
@@ -16,6 +16,7 @@ import {
   useGetSongInfo,
   useIsPlay,
   useLyric,
+  useLyricMeta,
   useSetShowPlayer,
   useShowPlayer,
   useSimiPlayList,
@@ -26,6 +27,7 @@ import {
   usePlayedSeconds,
   useSeekTo,
   useSetLyricBrowseTime,
+  useSetIsPlay,
   usePlayer
 } from "@/store/player"
 import {useThemeCoverStyle} from "@/store/theme"
@@ -95,6 +97,8 @@ interface LyricListProps {
   lyric: LyricLine[]
   activeIndex: number
   onSeek: (time: number) => void
+  /** 顶部留白：无词曲元信息时用一个较大值，有元信息时收窄，避免头部叠加大片空白 */
+  topPadClass?: string
 }
 
 /**
@@ -107,9 +111,9 @@ interface LyricListProps {
  * 而歌词通常上百行。抽成 memo 子组件后，只有「换歌」或「当前行下标变了」才重渲染这块。
  * 高亮判据是下标而不是文本——副歌重复句文本相同，用文本会同时点亮多行。
  */
-const LyricList = memo(({lyric, activeIndex, onSeek}: LyricListProps) => {
+const LyricList = memo(({lyric, activeIndex, onSeek, topPadClass = "pt-[120px]"}: LyricListProps) => {
   return (
-    <Flex vertical gap={20} align="start" className="pt-[120px] pb-[280px] px-[8px]">
+    <Flex vertical gap={20} align="start" className={`${topPadClass} pb-[280px] px-[8px]`}>
       {lyric.map((line, index) => {
         const active = index === activeIndex
         const near = !active && Math.abs(index - activeIndex) <= 2
@@ -174,6 +178,7 @@ const FOLLOW_RESUME_MS = 4000
  */
 const LyricSection = memo(() => {
   const lyric = useLyric()
+  const lyricMeta = useLyricMeta()
   const activeIndex = useActiveLyricIndex()
   const seekTo = useSeekTo()
   const setBrowseTime = useSetLyricBrowseTime()
@@ -252,7 +257,23 @@ const LyricSection = memo(() => {
           // 点在歌词行上是跳转，不算浏览
           if (!(e.target as HTMLElement).closest("[data-line]")) suspend()
         }}>
-        <LyricList lyric={lyric} activeIndex={activeIndex} onSeek={onSeek} />
+        {lyricMeta.length > 0 && (
+          <Flex vertical gap={20} align="start" className="pt-[120px] px-[8px] pb-[40px]">
+            {lyricMeta.map((m, i) => (
+              <span
+                key={i}
+                className="block leading-[1.3] tracking-[-0.6px] text-[var(--text-strong)] text-[clamp(22px,2.1vw,30px)] font-[700]">
+                {m}
+              </span>
+            ))}
+          </Flex>
+        )}
+        <LyricList
+          lyric={lyric}
+          activeIndex={activeIndex}
+          onSeek={onSeek}
+          topPadClass={lyricMeta.length ? "pt-[8px]" : "pt-[120px]"}
+        />
       </div>
       {!follow && (
         <button
@@ -267,14 +288,21 @@ const LyricSection = memo(() => {
 })
 LyricSection.displayName = "LyricSection"
 
-/** 唱针行程两端，沿用原素材的摆动区间：-40° 抬起 / 外圈，-12° 内圈 */
-const ARM_START = -40
-const ARM_END = -12
+/**
+ * 唱针角度（绕支点旋转；越接近 0 = 越往盘面里/内圈，越负 = 越往外/抬起）。参考网易云黑胶：
+ * - 暂停：唱针抬到 ARM_REST，退到唱片外、离开盘面；
+ * - 播放：唱针落在**靠里的封面边框**上(ARM_ON_START)，随进度继续向内收到标签边(ARM_END)，唱片同步旋转。
+ * 抬起/落针的切换交给 .motion-arm 的 500ms transform 过渡，无需额外动画。
+ * 注：具体落点与 bar.png 素材几何相关，ARM_ON_START 就是「落针落在哪圈」的微调旋钮。
+ */
+const ARM_REST = -40 // 暂停：唱针抬起、退到盘面外
+const ARM_ON_START = -14 // 播放 0%：落在靠里的封面边框上
+const ARM_END = -4 // 播放 100%：继续向内收到标签边
 
 /**
- * 唱针即进度。
- * 原实现只按 isPlay 在 -12° / -40° 之间二值摆动；这里把角度映射到播放进度，
- * 并支持拖动唱针 seek。单独订阅进度，避免带动整个面板每 300ms 重渲染。
+ * 唱针即进度 + 播放联动。
+ * 播放时把角度映射到进度（外圈→内圈），暂停时抬针到 ARM_REST；
+ * 并支持拖动唱针 seek。单独订阅进度/播放态，避免带动整个面板每 300ms 重渲染。
  *
  * 拖拽用「角度增量」而非绝对角度：素材基准朝向未知，
  * 记录按下时的指针角与当前角，移动量直接叠加，换素材也不用重推公式。
@@ -283,6 +311,14 @@ const Tonearm = memo(() => {
   const playedSeconds = usePlayedSeconds()
   const songObj = useSongObj()
   const seekTo = useSeekTo()
+  const isPlay = useIsPlay()
+  const setIsPlay = useSetIsPlay()
+  const songId = useSongId()
+  // 播放/暂停：与底栏、快捷键一致，走 isPlay 驱动隐藏里的 ReactPlayer.playing
+  const onTogglePlay = () => {
+    if (!songId) return
+    setIsPlay(!isPlay)
+  }
   const armRef = useRef<HTMLImageElement>(null)
   const dragRef = useRef<{px: number; py: number; startPointer: number; startAngle: number} | null>(
     null
@@ -291,14 +327,16 @@ const Tonearm = memo(() => {
 
   const duration = songObj.songTime ?? 0
   const ratio = duration > 0 ? Math.min(1, Math.max(0, playedSeconds / duration)) : 0
-  const angle = dragAngle ?? ARM_START + ratio * (ARM_END - ARM_START)
+  // 播放：落在唱片上随进度外圈→内圈；暂停：抬针到 ARM_REST。拖拽时以拖拽角优先
+  const onAngle = ARM_ON_START + ratio * (ARM_END - ARM_ON_START)
+  const angle = dragAngle ?? (isPlay ? onAngle : ARM_REST)
 
-  // 唱臂图定位在父容器 left:53% / top:3px，transform-origin 为左上角
+  // 唱臂图定位在父容器 left:53% / top:-24px，transform-origin 为左上角（支点随唱针上移）
   const pivot = () => {
     const parent = armRef.current?.offsetParent as HTMLElement | null
     if (!parent) return null
     const r = parent.getBoundingClientRect()
-    return {x: r.left + r.width * 0.53, y: r.top + 3}
+    return {x: r.left + r.width * 0.53, y: r.top - 24}
   }
 
   const pointerAngle = (e: React.PointerEvent, p: {x: number; y: number}) =>
@@ -321,7 +359,7 @@ const Tonearm = memo(() => {
     const d = dragRef.current
     if (!d) return
     const delta = pointerAngle(e, {x: d.px, y: d.py}) - d.startPointer
-    setDragAngle(Math.min(ARM_END, Math.max(ARM_START, d.startAngle + delta)))
+    setDragAngle(Math.min(ARM_END, Math.max(ARM_ON_START, d.startAngle + delta)))
   }
 
   const onPointerUp = () => {
@@ -329,13 +367,20 @@ const Tonearm = memo(() => {
     dragRef.current = null
     if (!d) return
     const a = dragAngle ?? d.startAngle
-    seekTo(((a - ARM_START) / (ARM_END - ARM_START)) * duration)
+    seekTo(((a - ARM_ON_START) / (ARM_END - ARM_ON_START)) * duration)
     setDragAngle(null)
   }
 
   return (
     <>
-      <img alt="" className="absolute w-[32px] top-[-16px] left-[50%] z-[100]" src={node} />
+      <button
+        type="button"
+        onClick={onTogglePlay}
+        title={isPlay ? "点击暂停" : "点击播放"}
+        aria-label={isPlay ? "暂停" : "播放"}
+        className="absolute top-[-88px] left-[50%] z-[100] border-0 bg-transparent p-0 cursor-pointer">
+        <img alt="" className="w-[32px] block" src={node} />
+      </button>
       <img
         ref={armRef}
         alt=""
@@ -345,7 +390,7 @@ const Tonearm = memo(() => {
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
         className={classnames(
-          "absolute top-[3px] w-[100px] origin-[0_0] z-[99] left-[53%] cursor-grab touch-none",
+          "absolute top-[-80px] w-[110px] origin-[0_0] z-[99] left-[51%] cursor-grab touch-none",
           dragAngle === null && "motion-arm"
         )}
         style={{transform: `rotate(${angle}deg)`}}
@@ -502,8 +547,6 @@ const PlayerLayout = (props: Props) => {
   const rippleCover = songObj.backgroundImg
     ? `${songObj.backgroundImg}?param=400y400`
     : ""
-  // 波纹开关：默认关闭，打开后黑胶在旋转基础上叠加扩散涟漪
-  const [showRipples, setShowRipples] = useState(false)
 
   return (
     <Flex
@@ -524,7 +567,7 @@ const PlayerLayout = (props: Props) => {
         ⌄ 收起
       </span>
 
-      <div className="grid grid-cols-[minmax(330px,40%)_1fr] flex-1 min-h-0 relative z-[1]">
+      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] flex-1 min-h-0 relative z-[1]">
         <Flex
           vertical
           align="center"
@@ -535,14 +578,14 @@ const PlayerLayout = (props: Props) => {
             {coverStyle === "vinyl" ? (
               <>
                 <Tonearm />
-                <div className="w-[320px] h-[320px] bg-[var(--surface-2)] rounded-[50%] flex items-center justify-center flex-row cover-in">
+                <div className="w-[380px] h-[380px] bg-[var(--surface-2)] rounded-[50%] flex items-center justify-center flex-row cover-in">
                   <div
                     className={classnames(
-                      "w-[300px] h-[300px] bg-[var(--surface-2)] bg-gradient-to-br from-[#333540] from-10% via-[#070708] via-50%  to-[#333540] to-90%  flex justify-center items-center rounded-[50%] m-[10px]"
+                      "w-[360px] h-[360px] bg-[var(--surface-2)] bg-gradient-to-br from-[#333540] from-10% via-[#070708] via-50%  to-[#333540] to-90%  flex justify-center items-center rounded-[50%] m-[10px]"
                     )}>
                     <VinylRipple
-                      size={300}
-                      radius={90}
+                      size={360}
+                      radius={108}
                       playing={isPlay}
                       cover={rippleCover}
                       rippleColor="#ffffff"
@@ -551,7 +594,6 @@ const PlayerLayout = (props: Props) => {
                       borderWidth={4}
                       rippleWidth={3}
                       pointRadius={6}
-                      showRipples={showRipples}
                     />
                   </div>
                 </div>
@@ -568,26 +610,50 @@ const PlayerLayout = (props: Props) => {
               />
             )}
           </div>
-          {coverStyle === "vinyl" && (
-            <button
-              type="button"
-              onClick={() => setShowRipples((v) => !v)}
-              className="flex items-center gap-[8px] h-[28px] px-[14px] rounded-[14px] text-[12px] font-[600] cursor-pointer bg-[var(--surface)] border border-[var(--border-weak)] text-[var(--text-strong)]">
-              <span
-                className={classnames(
-                  "w-[8px] h-[8px] rounded-[50%] transition-colors",
-                  showRipples ? "bg-[var(--text-brand)]" : "bg-[var(--text-sub)] opacity-40"
-                )} />
-              波纹
-            </button>
-          )}
-          <Flex vertical align="center" gap={8} key={songObj.name} className="fade-in">
-            <span className="text-[21px] font-[700] text-[var(--text-brand)]">{songObj.name}</span>
-            <Artists data={songObj.singerArr!} />
-          </Flex>
         </Flex>
-        <div className="min-h-0 pt-[56px] pb-[24px] pl-[24px] pr-[32px]">
-          <LyricSection />
+        <div className="flex flex-col min-h-0 pt-[56px] pb-[24px] pl-[24px] pr-[32px]">
+          {/* 歌名 + 歌手：从黑胶那一侧挪到歌词区最顶部，居左，随换歌淡入 */}
+          <Flex
+            vertical
+            align="start"
+            gap={6}
+            key={songObj.name}
+            className="fade-in shrink-0 pb-[16px]">
+            <Flex align="center" gap={8} className="w-full min-w-0">
+              <span className="text-[21px] font-[700] text-[var(--text-brand)] truncate min-w-0">
+                {songObj.name}
+              </span>
+              <SongTags fee={songObj.fee} mv={songObj.mv} />
+            </Flex>
+            <Artists
+              data={songObj.singerArr!}
+              className="w-full min-w-0 text-[13px]"
+              color="var(--text-sub)"
+              hoverColor="var(--text-strong)"
+            />
+            {(songObj.album || songObj.source) && (
+              <Flex
+                align="center"
+                gap={16}
+                className="w-full min-w-0 text-[12px] text-[var(--text-mute)]">
+                {songObj.album && (
+                  <span className="flex items-center gap-[4px] min-w-0">
+                    <span className="shrink-0">专辑:</span>
+                    <span className="truncate">{songObj.album}</span>
+                  </span>
+                )}
+                {songObj.source && (
+                  <span className="flex items-center gap-[4px] min-w-0">
+                    <span className="shrink-0">来源:</span>
+                    <span className="truncate">{songObj.source}</span>
+                  </span>
+                )}
+              </Flex>
+            )}
+          </Flex>
+          <div className="flex-1 min-h-0">
+            <LyricSection />
+          </div>
         </div>
       </div>
 
