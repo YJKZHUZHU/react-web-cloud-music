@@ -2,6 +2,7 @@
 
 enum MenuKeyEnum {
   FIND_MUSIC = "findMusic",
+  RECOMMEND = "recommend",
   VIDEO = "video",
   MY_MUSIC = "myMusic",
   MY_SONG_LIST = "songList",
@@ -29,6 +30,12 @@ const routes: IRoue[] = [
     component: "@/layouts",
     layout: false, // 关闭 layout
     routes: [
+      {
+        path: "/recommend",
+        component: "@/pages/recommend",
+        title: "推荐",
+        parentKey: MenuKeyEnum.RECOMMEND
+      },
       {
         path: "/personal-recommendation",
         component: "@/pages/personal-recommendation",

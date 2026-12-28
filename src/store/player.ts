@@ -12,7 +12,7 @@ import {
   getSimiSong,
   getSimiPlaylist
 } from "@/api/plyer"
-import {parseLyric, findActiveIndex, LyricLine} from "@/help/lyric"
+import {parseLyric, parseLyricMeta, findActiveIndex, LyricLine} from "@/help/lyric"
 import {Track} from "@/types/playlistDetails"
 import {message} from "antd"
 
@@ -50,6 +50,14 @@ export interface ISongObj {
   songTime?: number
   /** 歌曲背景 */
   backgroundImg?: string
+  /** 收费等级：0 免费/无版权、1 VIP、4 购买专辑、8 非会员低音质/会员高清（>0 视为付费，显示 VIP 角标） */
+  fee?: number
+  /** 音乐视频 id（mvid）：>0 表示有 MV，显示可跳转的 MV 角标 */
+  mv?: number
+  /** 专辑名 */
+  album?: string
+  /** 播放来源（从哪个歌单/页面播的），由调用方传入，可缺省 */
+  source?: string
 }
 
 export interface ILyricItem {
@@ -662,6 +670,8 @@ interface Props {
   /** 音乐Url */
   songUrl: string
   lyric: LyricLine[]
+  /** 歌词头部元信息：作词 / 作曲 / 编曲 / 制作人 等（lrc 里不带时间标签的行） */
+  lyricMeta: string[]
   playHistory: ISongsItem[]
   isPlay: boolean
   showPlayRecord: boolean
@@ -697,7 +707,7 @@ interface Actions {
   setPlayerObj: (playerObj: IPlayerObj) => void
   setPlayerMode: (playMode: PlayerModeEnum) => void
   setPlayRate: (playerRate: number) => void
-  getSongInfo: (id: number, songObj?: ISongObj) => void
+  getSongInfo: (id: number, songObj?: ISongObj, source?: string) => void
   setIsPlay: (isPlay: boolean) => void
   setShowPlayRecord: (showPlayRecord: boolean) => void
   setPlayRecordTip: (playRecordTip: string) => void
@@ -721,6 +731,7 @@ const initialState: Props = {
   playerRate: 1,
   songObj: {},
   lyric: [],
+  lyricMeta: [],
   playHistory: [],
   isPlay: false,
   showPlayRecord: false,
@@ -802,11 +813,16 @@ export const usePlayer = create<Props & Actions>()(
           // 值没变就不 set：滚动时每次 wheel 都会调用，避免无谓的订阅通知
           if (get().lyricBrowseTime !== lyricBrowseTime) set({lyricBrowseTime})
         },
-        getSongInfo: async (id, songObj) => {
+        getSongInfo: async (id, songObj, source) => {
           // 入口去重守卫必须在序列号自增之前：songId 已提前写入，数据请求在途时
           // 重复点击同一首歌会命中这里——若先自增再 return，在途请求链会被误判过期，
           // 数据批被丢弃、loading 无人复位。去重只恢复播放，不作废任何请求。
           if (get().songId === id) {
+            // 同一首歌换入口播放（如从另一个歌单点到正在播的歌）：更新来源，不改其它
+            if (source) {
+              const cur = get().songObj
+              set({songObj: {...cur, source}}, false, "更新播放来源")
+            }
             !get().isPlay && set({isPlay: true}, false, "播放歌曲")
 
             return message.info("当前歌曲正在播放")
@@ -832,7 +848,7 @@ export const usePlayer = create<Props & Actions>()(
 
             // songId 提前写：列表当前行立即高亮；旧歌词一并清空，避免新歌短暂显示旧词
             set(
-              {playerObj: {} as IPlayerObj, songId: id, lyric: []},
+              {playerObj: {} as IPlayerObj, songId: id, lyric: [], lyricMeta: []},
               false,
               "清空播放器信息并设置音乐ID"
             )
@@ -854,7 +870,11 @@ export const usePlayer = create<Props & Actions>()(
                   backgroundImg: songDetail.al.picUrl,
                   name: songDetail.name,
                   songTime: songDetail.dt / 1000,
-                  singerArr: songDetail.ar
+                  singerArr: songDetail.ar,
+                  fee: songDetail.fee,
+                  mv: songDetail.mv,
+                  album: songDetail.al.name,
+                  source
                 },
                 songUrl: songUrlRes.data.at(0)?.url,
                 playHistory: updatePlayRecord(get().playHistory, songDetail),
@@ -873,12 +893,17 @@ export const usePlayer = create<Props & Actions>()(
               .then((res) => {
                 if (isStale()) return
                 set(
-                  {
-                    lyric: parseLyric(
-                      res.data.lrc?.lyric ?? "",
-                      res.data.tlyric?.lyric,
-                      res.data.yrc?.lyric
-                    )
+                  () => {
+                    const lrcText = res.data.lrc?.lyric ?? ""
+                    return {
+                      lyric: parseLyric(
+                        lrcText,
+                        res.data.tlyric?.lyric,
+                        res.data.yrc?.lyric
+                      ),
+                      // 词曲作者等元信息：lrc 无标签行 + yrc 的 { } JSON 行
+                      lyricMeta: parseLyricMeta(lrcText, res.data.yrc?.lyric)
+                    }
                   },
                   false,
                   "设置歌词"
@@ -979,6 +1004,7 @@ export const usePlayer = create<Props & Actions>()(
             playerRate: state.playerRate,
             songObj: state.songObj,
             lyric: state.lyric,
+            lyricMeta: state.lyricMeta,
             // 只裁落盘副本：保留最近 500 条（updatePlayRecord 追加在尾部），内存队列不受影响
             playHistory: state.playHistory.slice(-PERSIST_PLAY_HISTORY_LIMIT),
             queue: state.queue,
@@ -1001,6 +1027,7 @@ export const usePlayer = create<Props & Actions>()(
 export const useIsPlay = () => usePlayer((state) => state.isPlay)
 export const useSongObj = () => usePlayer((state) => state.songObj)
 export const useLyric = () => usePlayer((state) => state.lyric)
+export const useLyricMeta = () => usePlayer((state) => state.lyricMeta)
 export const useSongId = () => usePlayer((state) => state.songId)
 export const useShowPlayRecord = () => usePlayer((state) => state.showPlayRecord)
 export const usePlayRecordTip = () => usePlayer((state) => state.playRecordTip)

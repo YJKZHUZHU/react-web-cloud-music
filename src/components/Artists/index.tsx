@@ -139,7 +139,7 @@ const Artists: FC<Props> = (props) => {
       ref={containerRef}
       align="center"
       gap={gap}
-      className={classNames("line-clamp-1", className)}>
+      className={classNames("min-w-0 overflow-hidden", className)}>
       {maxData.map((item, index) => (
         <Flex
           align="center"

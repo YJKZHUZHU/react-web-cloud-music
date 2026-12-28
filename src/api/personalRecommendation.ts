@@ -7,6 +7,8 @@ enum FetchEnum {
   banner = '/banner',
   /** 每日歌单推荐，需要登录 */
   recommendResource = '/recommend/resource',
+  /** 每日歌曲推荐（30首），需要登录 */
+  recommendSong = '/recommend/song',
   /** 推荐新音乐 */
   newSong = '/personalized/newsong',
   /** 独家放送 */
@@ -28,6 +30,25 @@ interface IRecommendResourceRes {
 
 export const recommendResource = () => {
   return service<IRecommendResourceRes>(FetchEnum.recommendResource, { cookie: getItem(EnumLocalStorage.cookie) })
+}
+
+export interface IRecommendSongItem {
+  id: number
+  name: string
+  artists: { id: number; name: string }[]
+  album: { picUrl: string; name: string }
+  duration: number
+}
+interface IRecommendSongRes {
+  code: number
+  message?: string
+  /** 每日30首（登录后） */
+  dailySongs?: IRecommendSongItem[]
+  /** 历史推荐 */
+  recommendSongs?: IRecommendSongItem[]
+}
+export const recommendSong = () => {
+  return service<IRecommendSongRes>(FetchEnum.recommendSong, { cookie: getItem(EnumLocalStorage.cookie) })
 }
 
 interface INewSongRes {

@@ -5,11 +5,12 @@ import {MenuKeyEnum} from "@/constants/layout"
 import {persist, createJSONStorage, devtools, subscribeWithSelector} from "zustand/middleware"
 
 interface Actions {
-  setActiveMenu: (menuKey: MenuKeyEnum) => void
+  /** MenuKeyEnum 或侧栏歌单条目的动态 key（pl-<id>），见 constants/layout playlistMenuKey */
+  setActiveMenu: (menuKey: MenuKeyEnum | string) => void
 }
 
 interface Props {
-  activeMenu: MenuKeyEnum | null
+  activeMenu: MenuKeyEnum | string | null
 }
 
 export const useAppStore = create<Props & Actions>()(

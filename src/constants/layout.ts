@@ -11,6 +11,7 @@ type MenuItem = Required<MenuProps>["items"][number]
 
 export enum MenuKeyEnum {
   FIND_MUSIC = "findMusic",
+  RECOMMEND = "recommend",
   VIDEO = "video",
   MY_MUSIC = "myMusic",
   MY_SONG_LIST = "songList",
@@ -23,7 +24,9 @@ export enum MenuKeyEnum {
 }
 ///playList/2130937924
 export const MAP_MENU_PATH = new Map<MenuKeyEnum, string>()
+  // 「精选」点击仍默认落到个性推荐页；「推荐」走独立的 /recommend 页
   .set(MenuKeyEnum.FIND_MUSIC, "/personal-recommendation")
+  .set(MenuKeyEnum.RECOMMEND, "/recommend")
   .set(MenuKeyEnum.VIDEO, "/video")
   .set(MenuKeyEnum.MY_PLAYLIST, "/my-playlist")
   // .set(MenuKeyEnum.MY_LOVE_MUSIC, "/my-love-music")
@@ -196,3 +199,9 @@ export const MAP_PALYER_MODE_TIP = new Map<PlayerModeEnum, string>()
   .set(PlayerModeEnum.listCycle, "列表循环")
   .set(PlayerModeEnum.cycle, "单曲循环")
   .set(PlayerModeEnum.random, "随机播放")
+
+/** 「我喜欢的音乐」对应的歌单ID（与 layouts 路由高亮特例一致） */
+export const LOVE_MUSIC_LIST_ID = "2130937924"
+
+/** 侧边栏「歌单条目」的动态高亮 key：与 MenuKeyEnum 共存于 activeMenu，前缀避免撞 key */
+export const playlistMenuKey = (id: number | string) => `pl-${id}`

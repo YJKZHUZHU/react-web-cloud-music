@@ -12,7 +12,7 @@ import PlayerEngine from "./PlayerEngine"
 import AmbientCover from "./AmbientCover"
 import Footer from "./Footer"
 import {Header, Aside, TagsView} from "./components"
-import {MenuKeyEnum} from "@/constants/layout"
+import {MenuKeyEnum, LOVE_MUSIC_LIST_ID, playlistMenuKey} from "@/constants/layout"
 
 /**
  * 播放器大面板（歌词 / 相似歌单 / 评论）。
@@ -47,27 +47,35 @@ const BasicLayout: FC = () => {
   // useRouteProps 每次渲染都返回新对象，依赖它会让本 effect 每次渲染都执行。
   // 改依赖稳定的 parentKey + pathname：pathname 必须保留——/playList/:id 路由没有
   // parentKey，从「我喜欢的音乐」切到其它歌单时要靠 pathname 变化重置菜单高亮。
+  // 三段式侧栏：/playList/:id 泛化为「喜欢歌单 → MY_LOVE_MUSIC，其余 → pl-<id>」，
+  // 与 Aside 里歌单条目的动态 key 对应。
   useEffect(() => {
-    if (pathname === "/playList/2130937924") {
-      setActiveMenu(MenuKeyEnum.MY_LOVE_MUSIC)
+    const match = pathname.match(/^\/playList\/(\d+)/)
+    if (match) {
+      setActiveMenu(
+        match[1] === LOVE_MUSIC_LIST_ID ? MenuKeyEnum.MY_LOVE_MUSIC : playlistMenuKey(match[1])
+      )
     } else {
       setActiveMenu(routeProps.parentKey || "")
     }
   }, [routeProps.parentKey, pathname])
 
   return (
-    <Flex vertical className={classNames("relative h-[100vh] min-w-[1280px] overflow-y-hidden")}>
+    // 左右结构：左列（logo/用户/菜单）通高，右列 = 顶部工具条 + 内容区；播放条 Footer fixed 通栏
+    <Flex className={classNames("relative h-[100vh] min-w-[1280px] overflow-y-hidden")}>
       {/* 环境光晕底：供顶部 / 侧边栏 / 播放条毛玻璃模糊采样 */}
       <div className="app-amb" aria-hidden="true" />
-      <Header>
-        <TagsView />
-      </Header>
-      <Flex flex={1} className="bg-[var(--content-bg)]">
-        <Aside visible={showFooter} />
+      <Aside visible={showFooter} />
+      {/* 右列容器必须保持透明：Header 的毛玻璃要直接采样底层 app-amb，
+          实色底只铺在内容区自己身上，否则顶栏 backdrop-filter 糊的是纯色 = 看不出玻璃 */}
+      <Flex vertical flex={1} className="min-w-0">
+        <Header>
+          <TagsView />
+        </Header>
         <div
           id="_contentContainer"
           className={classNames(
-            "bg-[length:40px_40px] bg-no-repeat relative  overflow-scroll px-[30px] pt-[30px] flex flex-col flex-1 h-[calc(100vh-60px)] w-[calc(100vw-220px)]",
+            "bg-[var(--content-bg)] bg-[length:40px_40px] bg-no-repeat relative  overflow-scroll px-[30px] pt-[30px] flex flex-col flex-1 h-[calc(100vh-60px)] w-full",
             showFooter ? "pb-[110px]" : "pb-[30px]"
           )}>
           <Outlet />

@@ -48,6 +48,13 @@
   --content-bg: #f2f1f6;
   --surface: #ffffff;
   --surface-2: #f9f9f9;
+  /* 左列侧边栏专用面：浅色下比顶栏(--surface)深一档，避免两侧同色糊成一片 */
+  --side-bg: #edeaf4;
+  --side-glass-bg: rgba(240, 238, 246, 0.72);
+  /* 顶部工具条专用面：浅色下与内容区同色，右列上下一体不割裂；深色维持略亮的浮层感 */
+  --top-bg: var(--content-bg);
+  /* 顶栏玻璃态底色：浅色用内容区色的半透明版，玻璃开启时也与内容区同色系、只多一丝通透 */
+  --top-glass-bg: rgba(242, 241, 246, 0.72);
   --hover-bg: #eeeff0;
   --text-strong: #262626;
   --text-brand: #363d62;
@@ -61,6 +68,12 @@ html[data-theme="dark"] {
   --content-bg: #16171b;
   --surface: #1f2024;
   --surface-2: #26272c;
+  /* 深色下侧栏反过来比顶栏更暗一档，维持同样的层次 */
+  --side-bg: #1a1b20;
+  --side-glass-bg: rgba(23, 24, 28, 0.68);
+  --top-bg: var(--surface);
+  /* 深色顶栏玻璃保持原 --glass-bg（surface 半透明）的浮层感，不做调整 */
+  --top-glass-bg: rgba(31, 32, 36, 0.62);
   --hover-bg: #2c2d33;
   --text-strong: #e8e9ee;
   --text-brand: #dfe1ee;
@@ -163,13 +176,26 @@ html[data-theme="dark"] {
   }
 }
 
-/* ---------- 毛玻璃面：开关打开时对标记了 .glass-surface 的容器生效 ---------- */
+/* ---------- 毛玻璃面：开关打开时对标记了 .glass-surface 的容器生效 ----------
+   左列 / 顶部工具条也统一走这里，跟随主题设置里的毛玻璃开关 ---------- */
 html[data-glass="on"] .glass-surface {
   background-color: var(--glass-bg) !important;
   background-image: var(--glass-sheen);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(180%);
   backdrop-filter: blur(var(--glass-blur)) saturate(180%);
   box-shadow: var(--glass-edge);
+}
+
+/* 侧栏玻璃面：与 .glass-surface 叠加使用，仅把底色换成更深的 --side-glass-bg，
+   同特异性、定义在后，级联覆盖生效；模糊/高光/描边继续继承上面的规则 */
+html[data-glass="on"] .glass-side {
+  background-color: var(--side-glass-bg) !important;
+}
+
+/* 顶栏玻璃面：同理只换底色。浅色下取内容区色的半透明版，
+   开启毛玻璃时顶栏与内容区同色系不割裂；深色下与通用玻璃底色一致 */
+html[data-glass="on"] .glass-top {
+  background-color: var(--top-glass-bg) !important;
 }
 
 /* 主题/取色变化时给一段颜色过渡（470ms 后由 JS 移除，见 help/theme.ts） */

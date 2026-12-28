@@ -1,6 +1,6 @@
 /** @format */
 
-import {memo, useState, FC} from "react"
+import {memo, useState, FC, ReactNode} from "react"
 import {Modal, Space, Input, Checkbox, Button, message} from "antd"
 import {useBoolean, useRequest} from "ahooks"
 import Draggable from "react-draggable"
@@ -10,9 +10,11 @@ import styles from "../index.scss"
 
 interface IAddSongList {
   reload?: () => void
+  /** 自定义触发器（如侧栏「创建的歌单」组头的 + 号）；不传则渲染顶栏「新建歌单」文字链接 */
+  trigger?: ReactNode
 }
 
-const AddSongList: FC<IAddSongList> = ({reload}) => {
+const AddSongList: FC<IAddSongList> = ({reload, trigger}) => {
   const {onStart, onMouseOver, draggableed, bounds, draggleRef, onMouseOut} = useDraggable()
   const [visible, {setFalse, setTrue}] = useBoolean(false)
   const [value, setValue] = useState("")
@@ -34,8 +36,22 @@ const AddSongList: FC<IAddSongList> = ({reload}) => {
   )
 
   return (
-    <div className={styles.addSongList}>
-      <a onClick={setTrue}>新建歌单</a>
+    // stopPropagation：Modal 内容虽经 Portal 渲染到 body，但 React 合成事件按组件树冒泡，
+    // 不截断的话弹窗里点输入框会冒泡到外层（如侧栏「创建的歌单」组头的折叠 onClick）
+    <div className={styles.addSongList} onClick={(e) => e.stopPropagation()}>
+      {trigger ? (
+        // 侧栏场景：阻止冒泡，避免触发所在组头的折叠切换
+        <span
+          onClick={(e) => {
+            e.stopPropagation()
+            setTrue()
+          }}
+          className="inline-flex items-center cursor-pointer">
+          {trigger}
+        </span>
+      ) : (
+        <a onClick={setTrue}>新建歌单</a>
+      )}
       <Modal
         width={300}
         footer={null}
@@ -58,6 +74,7 @@ const AddSongList: FC<IAddSongList> = ({reload}) => {
         }}>
         <Space className={styles.content} direction="vertical">
           <Input
+            autoFocus
             placeholder="请输入新歌单标题"
             value={value}
             onChange={(e) => setValue(e.target.value)}

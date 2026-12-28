@@ -5,13 +5,14 @@ import {
   CaretRightOutlined,
   CarryOutOutlined,
   CustomerServiceOutlined,
+  DeleteOutlined,
   RightOutlined,
   SettingOutlined,
   ThunderboltOutlined,
   UserOutlined
 } from "@ant-design/icons"
-import {Divider, Avatar, Button, Space, Popover, message, Flex} from "antd"
-import {EnumLocalStorage, getItem, login} from "@/help/cache"
+import {Divider, Avatar, Button, Space, Popover, message, Flex, Modal} from "antd"
+import {EnumLocalStorage, getItem, login, clearAppCache, getCacheBytes, formatBytes} from "@/help/cache"
 import {history} from "@umijs/max"
 import {useBoolean, useRequest} from "ahooks"
 import {useLogout} from "@/hooks"
@@ -67,6 +68,22 @@ const UserContent = () => {
   const onLink = (path: string) => {
     setVisibleFalse()
     history.push(path)
+  }
+
+  // 清除本地数据缓存：二次确认后清除并刷新；登录态与主题不受影响
+  const onClearCache = () => {
+    setVisibleFalse()
+    Modal.confirm({
+      title: "清除本地缓存？",
+      content: `将清除约 ${formatBytes(getCacheBytes())} 的本地数据缓存（搜索 / 歌单 / 榜单 / 播放历史 / 歌词等），不影响登录状态与主题设置。清除后页面会重新加载。`,
+      okText: "清除并刷新",
+      cancelText: "取消",
+      onOk: () => {
+        const freed = clearAppCache()
+        message.success(`已清除 ${formatBytes(freed)} 缓存`)
+        setTimeout(() => window.location.reload(), 400)
+      }
+    })
   }
 
   const renderContent = () => {
@@ -152,6 +169,17 @@ const UserContent = () => {
                 <span className="text-[14px]">个人信息设置</span>
               </Flex>
               <RightOutlined />
+            </Flex>
+            <Flex
+              className="px-[18px] h-[30px] cursor-pointer hover:bg-[var(--hover-bg)]"
+              align="center"
+              justify="space-between"
+              onClick={onClearCache}>
+              <Flex gap={4}>
+                <DeleteOutlined />
+                <span className="text-[14px]">清除缓存</span>
+              </Flex>
+              <span className="text-[12px] opacity-60">{formatBytes(getCacheBytes())}</span>
             </Flex>
           </Flex>
           <Divider style={{margin: "0"}} />

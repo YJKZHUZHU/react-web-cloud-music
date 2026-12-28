@@ -160,6 +160,17 @@ header,
     cursor: move;
   }
 
+  // 弹窗打开时焦点陷阱会把初始焦点给第一个可聚焦元素（右上角关闭按钮），
+  // 其 :focus/:focus-visible 的底色+描边看着像被高亮；输入框已 autoFocus 抢焦点，这里再兜底清掉视觉态
+  :global(.ant-modal-close),
+  :global(.ant-modal-close:focus),
+  :global(.ant-modal-close:focus-visible),
+  :global(.ant-modal-close:active) {
+    background: transparent;
+    outline: none;
+    box-shadow: none;
+  }
+
   .content {
     width: 100%;
 

@@ -10,7 +10,22 @@ enum FetchEnum {
   lyric = '/lyric',
   lyricNew = '/lyric/new',
   simiSong = '/simi/song',
-  simiPlaylist = '/simi/playlist'
+  simiPlaylist = '/simi/playlist',
+  musicDetail = '/music/detail'
+}
+
+
+/** 歌曲增强信息：喜欢数（likedCount）等。评论数另走 /comment/hot 的 total */
+interface IMusicDetailRes {
+  code: number
+  data?: {
+    id?: number
+    likedCount?: number
+    commentCount?: number
+  }
+}
+export const getMusicDetail = (data: { id: number | string }) => {
+  return service<IMusicDetailRes>(FetchEnum.musicDetail, data)
 }
 
 
